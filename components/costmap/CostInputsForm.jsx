@@ -22,6 +22,10 @@ function fromCents(cents) {
   return cents == null ? '' : String(cents / 100);
 }
 
+function amount(value) {
+  return value === '' ? null : value;
+}
+
 export default function CostInputsForm({ propertyId, initial, onSaved }) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState(null);
@@ -39,27 +43,31 @@ export default function CostInputsForm({ propertyId, initial, onSaved }) {
     setStatus('Saving…');
     const body = {
       property_id: propertyId,
-      listing_price: form.listing_price ?? fromCents(initial?.listing_price_cents),
-      current_assessed_value: form.current_assessed_value ?? fromCents(initial?.current_assessed_value_cents),
-      current_annual_tax: form.current_annual_tax ?? fromCents(initial?.current_annual_tax_cents),
+      listing_price: amount(form.listing_price ?? fromCents(initial?.listing_price_cents)),
+      current_assessed_value: amount(form.current_assessed_value ?? fromCents(initial?.current_assessed_value_cents)),
+      current_annual_tax: amount(form.current_annual_tax ?? fromCents(initial?.current_annual_tax_cents)),
+      current_tax_year: initial?.current_tax_year,
       levy_rate_per_100: form.levy_rate_per_100 ?? initial?.levy_rate_per_100,
       levy_rate_source_note: form.levy_rate_source_note ?? initial?.levy_rate_source_note,
       county_name: form.county_name ?? initial?.county_name,
       county_fips: form.county_fips ?? initial?.county_fips,
-      insurance_quote_annual: form.insurance_quote_annual ?? fromCents(initial?.insurance_quote_annual_cents),
+      latitude: initial?.latitude,
+      longitude: initial?.longitude,
+      census_tract: initial?.census_tract,
+      insurance_quote_annual: amount(form.insurance_quote_annual ?? fromCents(initial?.insurance_quote_annual_cents)),
       insurance_quote_issuer: form.insurance_quote_issuer ?? initial?.insurance_quote_issuer,
       insurance_quote_as_of: form.insurance_quote_as_of ?? initial?.insurance_quote_as_of,
       roof_year: form.roof_year ?? initial?.roof_year,
       roof_type: form.roof_type ?? initial?.roof_type,
-      roof_replacement_cost: form.roof_replacement_cost ?? fromCents(initial?.roof_replacement_cost_cents),
-      electric_monthly: form.electric_monthly ?? fromCents(initial?.electric_monthly_override_cents),
-      gas_monthly: form.gas_monthly ?? fromCents(initial?.gas_monthly_override_cents),
-      water_monthly: form.water_monthly ?? fromCents(initial?.water_monthly_override_cents),
-      trash_monthly: form.trash_monthly ?? fromCents(initial?.trash_monthly_override_cents),
+      roof_replacement_cost: amount(form.roof_replacement_cost ?? fromCents(initial?.roof_replacement_cost_cents)),
+      electric_monthly: amount(form.electric_monthly ?? fromCents(initial?.electric_monthly_override_cents)),
+      gas_monthly: amount(form.gas_monthly ?? fromCents(initial?.gas_monthly_override_cents)),
+      water_monthly: amount(form.water_monthly ?? fromCents(initial?.water_monthly_override_cents)),
+      trash_monthly: amount(form.trash_monthly ?? fromCents(initial?.trash_monthly_override_cents)),
       utilities_override_note: form.utilities_override_note ?? initial?.utilities_override_note,
       hoa_name: form.hoa_name ?? initial?.hoa_name,
-      hoa_dues_monthly: form.hoa_dues_monthly ?? fromCents(initial?.hoa_dues_monthly_cents),
-      hoa_special_assessment: form.hoa_special_assessment ?? fromCents(initial?.hoa_special_assessment_cents),
+      hoa_dues_monthly: amount(form.hoa_dues_monthly ?? fromCents(initial?.hoa_dues_monthly_cents)),
+      hoa_special_assessment: amount(form.hoa_special_assessment ?? fromCents(initial?.hoa_special_assessment_cents)),
       hoa_special_assessment_start: form.hoa_special_assessment_start ?? initial?.hoa_special_assessment_start,
       hoa_special_assessment_end: form.hoa_special_assessment_end ?? initial?.hoa_special_assessment_end,
       hoa_rental_cap: form.hoa_rental_cap ?? initial?.hoa_rental_cap,

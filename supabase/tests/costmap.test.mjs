@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { projectPropertyTax, firstReassessmentYear, taxFromAssessedAndLevy } from '@/lib/costmap/tax.js';
 import { buildAllInCost, mortgagePrincipalAndInterest, roofReserve } from '@/lib/costmap/calculator.js';
 import * as costmap from '@/lib/core/costmap';
 import * as data from '@/lib/core/data';
 import { FALLBACK_RULES, FALLBACK_LEVIES } from '@/lib/costmap/reference-fallback.js';
+import { sampleLayers } from '@/lib/costmap/samples.js';
+import { cached } from '@/lib/costmap/cache.js';
+import { normalizeInputs } from '@/lib/core/costmap';
 import { withUser, sql } from '@/lib/server/pg';
 
 const direct = new pg.Client({ connectionString: process.env.DATABASE_URL });
@@ -177,6 +181,43 @@ await step('buyer calculator includes tax; renter variant omits tax and mortgage
   assert.equal(buyer.lines.find((l) => l.id === 'insurance').is_override, true);
 });
 
+await step('homeowners insurance quotes do not replace the renter HO-4 average', async () => {
+  const result = await costmap.composePropertyCost({
+    property: { id: 'insurance-sample', rates: { monthly: 1850 } },
+    inputs: { insurance_quote_annual_cents: 180_000 },
+    insuranceAverage: {
+      policy_form: 'HO-3',
+      average_annual_premium_cents: 150_000,
+      ho4: { policy_form: 'HO-4', average_annual_premium_cents: 17_300 },
+    },
+    skipLayers: true,
+  });
+  const buyerInsurance = result.buyer.lines.find((line) => line.id === 'insurance');
+  const renterInsurance = result.renter.lines.find((line) => line.id === 'insurance');
+  assert.equal(buyerInsurance.annual_cents, 180_000);
+  assert.equal(renterInsurance.annual_cents, 17_300);
+  assert.equal(renterInsurance.is_override, false);
+});
+
+await step('sample neighborhood data matches live layer shapes', () => {
+  const layers = sampleLayers();
+  assert.ok(Object.values(layers.hazards.ratings).every((rating) => rating.label && rating.available));
+  assert.equal(layers.crossings.count, layers.crossings.features.length);
+  assert.equal(layers.facilities.count, layers.facilities.features.length);
+});
+
+await step('unavailable neighborhood lookups are not cached', async () => {
+  const source = `test-negative-${randomUUID()}`;
+  let calls = 0;
+  for (let index = 0; index < 2; index += 1) {
+    await cached(source, 'fixture', 86_400, async () => {
+      calls += 1;
+      return { available: false, reason: 'provider unavailable' };
+    });
+  }
+  assert.equal(calls, 2);
+});
+
 // --- RLS / schema ---
 const boss = await makeUser('cost-boss@example.test', 'CostBoss');
 const host = await makeUser('cost-host@example.test', 'CostHost');
@@ -247,12 +288,40 @@ await step('managers can store cost inputs on their listing; other organizations
       current_tax_year: 2025,
       county_fips: '29510',
       county_name: 'St. Louis City',
+      latitude: 38.6443,
+      longitude: -90.2615,
+      census_tract: '29510112700',
       hoa_dues_monthly: 125,
       hoa_rental_cap: 'Sample cap for tests',
     })
   );
   assert.equal(saved.listing_price_cents, 32_500_000);
   assert.equal(saved.hoa_dues_monthly_cents, 12_500);
+  assert.equal(saved.current_tax_year, 2025);
+  assert.equal(Number(saved.latitude), 38.6443);
+  assert.equal(Number(saved.longitude), -90.2615);
+  assert.equal(saved.census_tract, '29510112700');
+  const updated = await as(host, () =>
+    costmap.upsertCostInputs(propertyId, {
+      listing_price: 325000,
+      current_assessed_value: 48200,
+      current_annual_tax: 3945,
+      current_tax_year: saved.current_tax_year,
+      county_fips: saved.county_fips,
+      county_name: saved.county_name,
+      latitude: saved.latitude,
+      longitude: saved.longitude,
+      census_tract: saved.census_tract,
+      hoa_dues_monthly: 0,
+    })
+  );
+  assert.equal(updated.current_tax_year, 2025);
+  assert.equal(Number(updated.latitude), 38.6443);
+  assert.equal(Number(updated.longitude), -90.2615);
+  assert.equal(updated.census_tract, '29510112700');
+  assert.equal(updated.hoa_dues_monthly_cents, 0);
+  assert.equal(normalizeInputs({ electric_monthly: null }).electric_monthly_override_cents, null);
+  assert.equal(normalizeInputs({ electric_monthly: 0 }).electric_monthly_override_cents, 0);
   const published = await as(null, () => costmap.getCostInputs(propertyId));
   assert.equal(published.current_annual_tax_cents, 394_500);
   const other = await as(otherBoss, () =>

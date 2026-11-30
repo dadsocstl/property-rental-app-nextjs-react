@@ -74,6 +74,13 @@ const emptyForm = () => ({
   annualDebtService: '',
   depreciableBasis: '',
   landBasis: '',
+  exitSection121Known: false,
+  exitIsPrincipalResidence: false,
+  exitOwnedMonths: '',
+  exitUsedMonths: '',
+  exitSpouseUsedMonths: '',
+  exitFilingStatus: 'single',
+  exitUsedExclusionInPriorTwoYears: false,
   rentStreet: '',
   rentCity: '',
   rentState: 'MO',
@@ -139,6 +146,16 @@ function toRentInput(form) {
     annualDebtServiceCents: dollarsToCents(form.annualDebtService) ?? 0,
     depreciableBasisCents: dollarsToCents(form.depreciableBasis) ?? 0,
     landBasisCents: dollarsToCents(form.landBasis) ?? 0,
+    exitSection121: form.exitSection121Known
+      ? {
+          isPrincipalResidence: form.exitIsPrincipalResidence,
+          ownedMonths: form.exitOwnedMonths === '' ? null : Number(form.exitOwnedMonths),
+          usedMonths: form.exitUsedMonths === '' ? null : Number(form.exitUsedMonths),
+          spouseUsedMonths: form.exitSpouseUsedMonths === '' ? null : Number(form.exitSpouseUsedMonths),
+          filingStatus: form.exitFilingStatus,
+          usedExclusionInPriorTwoYears: form.exitUsedExclusionInPriorTwoYears,
+        }
+      : null,
   };
 }
 
@@ -394,6 +411,45 @@ export default function NetSheetCalculator() {
               Depreciation uses the 27.5-year straight-line residential rental recovery period (IRS Publication 946
               (2025)) as an estimate.
             </p>
+            <label className='flex items-center gap-2 text-sm'>
+              <input type='checkbox' checked={form.exitSection121Known} onChange={set('exitSection121Known')} />
+              Enter separate Section 121 assumptions for the projected exit sale
+            </label>
+            {form.exitSection121Known ? (
+              <div className='space-y-3 rounded-lg border border-border/70 p-4'>
+                <p className='text-xs leading-relaxed text-muted-foreground'>
+                  Use your expected residence and ownership history in the five years before the projected sale. If you
+                  cannot determine these assumptions, leave this unchecked and projected after-tax proceeds will remain unknown.
+                </p>
+                <div className='grid gap-4 sm:grid-cols-2'>
+                  <Field id='exitOwnedMonths' label='Months owned in the 5 years before sale'>
+                    <Input id='exitOwnedMonths' inputMode='numeric' value={form.exitOwnedMonths} onChange={set('exitOwnedMonths')} />
+                  </Field>
+                  <Field id='exitUsedMonths' label='Months used as your main home before sale'>
+                    <Input id='exitUsedMonths' inputMode='numeric' value={form.exitUsedMonths} onChange={set('exitUsedMonths')} />
+                  </Field>
+                  <Field id='exitFilingStatus' label='Filing status at projected sale'>
+                    <select id='exitFilingStatus' className='flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm' value={form.exitFilingStatus} onChange={set('exitFilingStatus')}>
+                      <option value='single'>Single (or not filing jointly)</option>
+                      <option value='married_joint'>Married filing jointly</option>
+                    </select>
+                  </Field>
+                  {form.exitFilingStatus === 'married_joint' ? (
+                    <Field id='exitSpouseUsedMonths' label="Spouse's months of use before sale">
+                      <Input id='exitSpouseUsedMonths' inputMode='numeric' value={form.exitSpouseUsedMonths} onChange={set('exitSpouseUsedMonths')} />
+                    </Field>
+                  ) : null}
+                </div>
+                <label className='flex items-center gap-2 text-sm'>
+                  <input type='checkbox' checked={form.exitIsPrincipalResidence} onChange={set('exitIsPrincipalResidence')} />
+                  The home is your principal residence at the projected sale
+                </label>
+                <label className='flex items-center gap-2 text-sm'>
+                  <input type='checkbox' checked={form.exitUsedExclusionInPriorTwoYears} onChange={set('exitUsedExclusionInPriorTwoYears')} />
+                  You or your spouse used the Section 121 exclusion in the two years before sale
+                </label>
+              </div>
+            ) : null}
             <div className='grid gap-4 sm:grid-cols-2'>
               <Field id='years' label='Hold period (1–10 years)'>
                 <Input id='years' inputMode='numeric' value={form.years} onChange={set('years')} />
@@ -491,8 +547,12 @@ export default function NetSheetCalculator() {
             </p>
             <p className='mt-3 text-2xl font-semibold tabular-nums'>{dollars(projection.comparison.keepThenSellBeforeTaxCents)}</p>
             <p className='text-sm text-muted-foreground'>Before tax</p>
-            <p className='mt-2 text-xl font-semibold tabular-nums'>{dollars(projection.comparison.keepThenSellAfterTaxCents)}</p>
-            <p className='text-sm text-muted-foreground'>After estimated tax</p>
+            <p className='mt-2 text-xl font-semibold tabular-nums'>
+              {projection.comparison.keepThenSellAfterTaxCents != null ? dollars(projection.comparison.keepThenSellAfterTaxCents) : '—'}
+            </p>
+            <p className='text-sm text-muted-foreground'>
+              After estimated tax{projection.comparison.keepThenSellAfterTaxCents == null ? ' (exit-date Section 121 eligibility unknown)' : ''}
+            </p>
           </div>
           <p className='text-sm'>
             Ready to list without an agent?{' '}

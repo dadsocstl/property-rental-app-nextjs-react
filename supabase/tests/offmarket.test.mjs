@@ -7,6 +7,7 @@ import { computeNetSheet } from '@/lib/offmarket/net-sheet.js';
 import { computeRentVsSell } from '@/lib/offmarket/rent-vs-sell.js';
 import { fairHousingCheck } from '@/lib/offmarket/fair-housing.js';
 import { SOURCES } from '@/lib/offmarket/sources.js';
+import { fetchRentEstimate } from '@/lib/offmarket/rentcast.js';
 const offmarket = await import('@/lib/core/offmarket');
 const { withUser, withService, sql } = await import('@/lib/server/pg');
 
@@ -139,6 +140,67 @@ await step('rent-vs-sell uses 27.5-year straight-line depreciation', () => {
   assert.equal(projection.annualDepreciationCents, Math.round(20_000_000 / 27.5));
   assert.equal(projection.years.length, 2);
   assert.equal(projection.estimate, true);
+});
+
+await step('projected Section 121 tax is unknown until separate exit-date assumptions are supplied', () => {
+  const saleNow = {
+    salePriceCents: 40_000_000,
+    purchasePriceCents: 20_000_000,
+    titleFeesCents: 0,
+    escrowFeesCents: 0,
+    recordingFeesCents: 0,
+    isPrincipalResidence: true,
+    ownedMonths: 36,
+    usedMonths: 36,
+    filingStatus: 'single',
+    longTermCapitalGainsRate: 0.15,
+  };
+  const inputs = { years: 2, monthlyRentCents: 100_000, depreciableBasisCents: 10_000_000 };
+  const unknown = computeRentVsSell(inputs, saleNow);
+  assert.equal(unknown.sellNow.tax.section121.qualifies, true);
+  assert.equal(unknown.years[0].exitTaxCents, null);
+  assert.equal(unknown.years[0].totalIfSellThisYearAfterTaxCents, null);
+
+  const known = computeRentVsSell({
+    ...inputs,
+    exitSection121: {
+      isPrincipalResidence: false,
+      ownedMonths: 60,
+      usedMonths: 0,
+      filingStatus: 'single',
+      usedExclusionInPriorTwoYears: false,
+    },
+  }, saleNow);
+  assert.equal(known.years[0].exitTaxCents, null);
+  assert.ok(known.years[1].exitTaxCents > 0);
+  assert.equal(known.years[1].totalIfSellThisYearAfterTaxCents != null, true);
+});
+
+await step('forced RentCast refreshes still reserve the shared monthly call budget', async () => {
+  const previousKey = process.env.RENTCAST_API_KEY;
+  const previousLimit = process.env.RENTCAST_MONTHLY_LIMIT;
+  const originalFetch = globalThis.fetch;
+  let fetched = false;
+  process.env.RENTCAST_API_KEY = 'test-key';
+  process.env.RENTCAST_MONTHLY_LIMIT = '0';
+  globalThis.fetch = async () => {
+    fetched = true;
+    return new Response(JSON.stringify({ rent: 1000 }), { status: 200 });
+  };
+  try {
+    const result = await fetchRentEstimate(
+      { street: '1 Test St', city: 'St. Louis', state: 'MO', zipcode: '63108' },
+      { force: true }
+    );
+    assert.equal(result.status, 'rate_limited');
+    assert.equal(fetched, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (previousKey === undefined) delete process.env.RENTCAST_API_KEY;
+    else process.env.RENTCAST_API_KEY = previousKey;
+    if (previousLimit === undefined) delete process.env.RENTCAST_MONTHLY_LIMIT;
+    else process.env.RENTCAST_MONTHLY_LIMIT = previousLimit;
+  }
 });
 
 await step('Fair Housing screen flags familial-status wording and leaves ordinary ads alone', () => {

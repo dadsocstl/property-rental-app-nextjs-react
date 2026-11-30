@@ -47,7 +47,7 @@ const TOOLS = [
     properties: { property_ids: { type: 'array', items: { type: 'string' }, description: 'Optional listing ids to compare. Defaults to saved/bookmarked listings.' } },
     required: [],
   }],
-  ['estimate_my_net_proceeds', "Estimate the signed-in homeowner's walk-away sale proceeds and Section 121 / depreciation tax using the figures they provide. Label the result as an estimate, not tax advice. Amounts are dollars.", {
+  ['estimate_my_net_proceeds', "Estimate the signed-in homeowner's walk-away sale proceeds and Section 121 / depreciation tax using the figures they provide. Label the result as an estimate, not tax advice. Monetary amounts are integer cents.", {
     type: 'object',
     properties: {
       salePriceCents: { type: 'integer', description: 'Expected sale price in cents' },

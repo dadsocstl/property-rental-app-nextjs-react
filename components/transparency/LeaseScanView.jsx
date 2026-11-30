@@ -6,6 +6,7 @@ import Spinner from '@/components/Spinner';
 import { Button } from '@/components/ui/button';
 import { useLeaseScan, useLeaseScans, useTransparencyAction } from '@/hooks/use-transparency';
 import * as transparency from '@/lib/transparency';
+import { DEMO_DATA } from '@/lib/dev';
 import { LEASE_SCAN_ACCEPT, LEASE_SCAN_DISCLAIMER } from '@/lib/transparency';
 import { useState } from 'react';
 
@@ -85,6 +86,10 @@ export default function LeaseScanView() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    if (DEMO_DATA) {
+      setError('Uploads are disabled in demo mode. Choose the sample scan below; files stay in this browser.');
+      return;
+    }
     if (!agreed) {
       setError('Confirm the disclaimer before uploading.');
       return;
@@ -121,8 +126,9 @@ export default function LeaseScanView() {
             <span>{LEASE_SCAN_DISCLAIMER}</span>
           </label>
           <div className='mt-4'>
-            <input type='file' accept={LEASE_SCAN_ACCEPT} disabled={!agreed || uploading || pending} onChange={onUpload} />
+            <input type='file' accept={LEASE_SCAN_ACCEPT} disabled={DEMO_DATA || !agreed || uploading || pending} onChange={onUpload} />
           </div>
+          {DEMO_DATA ? <p className='mt-2 text-sm text-muted-foreground'>Uploads are disabled in demo mode. Choose the seeded sample scan below; files are not sent to the server.</p> : null}
           {uploading && <p className='mt-2 text-sm text-muted-foreground'>Extracting text and running the rules…</p>}
           {error && <p className='mt-2 text-sm text-destructive'>{error}</p>}
         </div>

@@ -9,6 +9,7 @@ import * as data from '@/lib/core/data';
 import { isDatabaseConfigured, withUser } from '@/lib/server/pg';
 import { getVerifiedClaims } from '@/lib/supabase/server';
 import { publicErrorMessage } from '@/lib/server/errors';
+import { preferredOrgId } from '@/lib/server/org';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,7 +70,7 @@ async function loadLive(id, claims, mortgageInput) {
       rule: ref.rule,
       levy: ref.levy,
     };
-  }, { orgId: undefined });
+  }, { orgId: await preferredOrgId() });
 }
 
 export async function GET(request, { params }) {

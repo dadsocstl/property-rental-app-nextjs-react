@@ -70,6 +70,7 @@ await step('fee math is derived only from itemized rows plus base rent', async (
   assert.equal(summary.total_move_in_cash_cents, 155000);
   assert.equal(summary.application_fees[0].refundable, false);
   assert.equal(compareListings([{ property, fees }])[0].total_mandatory_monthly_cents, 152500);
+  assert.equal(compareListings([{ property: { ...property, is_sample: true }, fees: [] }])[0].is_sample, true);
 });
 
 await step('lease rules flag renewal, late fees, maintenance shift, and waived rights', async () => {
