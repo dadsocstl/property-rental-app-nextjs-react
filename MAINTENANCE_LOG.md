@@ -8,6 +8,41 @@ secret rotation, incident or deploy-affecting change.
 
 ## Change log
 
+### 2026-11-29 (later): Supabase, multi-tenancy, SRG hardening, payments, verification, assistant
+
+**Data layer.** Live mode now runs on Supabase Postgres (project `timeless-carat-properties`, ref
+`bfcnupmdawndkbarqvhq`, us-east-2, $0 plan). `lib/core/*` keeps one SQL dialect; `lib/db.js` sends it to the
+in-browser SQLite database in demo mode or, through Server Actions (`lib/actions/*`), to Postgres in live mode.
+Every request runs in one transaction as the signed-in user (`role authenticated` + verified JWT claims), so RLS
+applies everywhere. Migrations: `supabase/migrations/` (7 files, all applied).
+
+**Multi-tenant ABAC.** `organizations` + `memberships` (admin | landlord | tenant | auditor, `property_ids`
+attribute). Every business table has `org_id`, stamped by trigger and immutable; RLS is forced and default-deny.
+Landlords see only properties they own or are assigned; tenants only their own lease, charges and tickets.
+Hosts who list without an organization get their own. Tests: `supabase/tests/run.sh` (29 checks incl. cross-tenant denial).
+
+**SRG hardening (in the database).** No PUBLIC execute, pinned `search_path`, column-level grants, per-role
+statement/idle timeouts, check constraints on all free text, append-only `audit_log` (row triggers, assistant
+access, denied access, Supabase Auth events every minute, failed sign-ins), pgAudit, Vault-held keys, pgcrypto
+field encryption (emergency contact, verification JSON, applicant checks), Plaid tokens sealed + in Vault, daily
+retention job, read-only `auditor` role and `audit_reader` DB role. Mapping: `docs/DATABASE_SRG_COMPLIANCE.md`.
+
+**Auth.** Supabase Auth (password, magic link, reset, email change) with `middleware.js` session refresh and
+protected routes. `ADMIN_EMAILS` (server-only) bootstraps the first admin after email confirmation.
+
+**Payments.** Stripe embedded Checkout, card + ACH (`us_bank_account`), amounts computed on the server from the
+charge balance; `/api/stripe/webhook` (signature-verified, idempotent) records settlements and failures.
+
+**Plaid.** Server routes for link tokens, token exchange, Identity / Identity Verification and income; results
+are stored server-side and copied onto applications by the server (browser values are ignored).
+
+**Assistant.** ElevenLabs agent `agent_0501m8nffy4pec6bfr2rwapgmchb`; API key server-only; signed-in users only;
+voice over WebRTC with mic prompt, listening/speaking state, mute/end and text fallback; tools query as the user.
+
+**Webhooks.** Database webhooks (pg_net, HMAC) to `/api/webhooks/supabase`; inert until the Vault secrets are set.
+
+**Legal.** Draft `/terms` and `/privacy` (needs legal review; placeholders for entity, address, contact, governing law, dates).
+
 ### 2026-11-29: Production-readiness pass and dashboard update
 
 Branch `production-readiness-dashboards`.
@@ -95,24 +130,34 @@ All are optional at build time. A missing key turns its feature off and is logge
 | Variable | Service | Needed for | Notes |
 |---|---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | Your domain | Canonical URLs, sitemap, share links | e.g. `https://www.yourdomain.com`. Falls back to the Vercel URL. `NEXT_PUBLIC_DOMAIN` is accepted as a legacy alias. |
-| `NEXT_PUBLIC_ADMIN_EMAILS` | This app | First administrator(s) | Comma-separated. Sign in with one of these emails to get admin. This value is public. |
+| `NEXT_PUBLIC_ADMIN_EMAILS` | This app | Demo mode only (legacy) | Public. Live mode uses server-only `ADMIN_EMAILS`. |
 | `NEXT_PUBLIC_DEMO_DATA` | This app | Sample data | Leave unset or `false` in Production. `true` is fine for a demo or preview deployment. |
 | `NEXT_PUBLIC_DISABLE_DEV_BYPASS` | This app | Local development only | `true` turns off the automatic demo sign-in in `next dev`. |
 | `STRIPE_SECRET_KEY` | Stripe | Card payments and ACH charges | Server-only. Use `sk_live_…` or a restricted `rk_live_…` key in Production. |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe | Embedded card checkout | `pk_live_…`. Must be the same mode as the secret key. |
-| `PLAID_CLIENT_ID` | Plaid | Bank (ACH) payments, applicant identity and income checks | Server-only. |
+| `PLAID_CLIENT_ID` | Plaid | Applicant identity and income checks, lead verification | Server-only. |
 | `PLAID_SECRET` | Plaid | Same as above | Server-only. Use the secret that matches `PLAID_ENV`. |
 | `PLAID_ENV` | Plaid | Environment | `sandbox` (default) or `production`. Production needs Plaid approval for Auth, Identity Verification and Income. |
 | `PLAID_IDV_TEMPLATE_ID` | Plaid | Identity Verification (selfie + ID) | Optional. `idvtmp_…` from the Plaid dashboard. Without it the app uses Plaid Identity (bank-data match). |
 | `PLAID_LINK_CUSTOMIZATION` | Plaid | Branded Plaid Link | Optional. Name of a Link customization. |
 | `NEXT_PUBLIC_MAPBOX_TOKEN` | Mapbox | Property detail map | Public `pk.…` token. Restrict it to your domain in the Mapbox account. |
 | `NEXT_PUBLIC_GOOGLE_GEOCODING_API_KEY` | Google Maps Platform (Geocoding API) | Turning addresses into map pins | Restrict it by HTTP referrer to your domain and to the Geocoding API only. |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase | Live mode (auth, data, photos) | `https://<ref>.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase | Browser auth + Storage uploads | Publishable (`sb_publishable_…`) or legacy anon key. Never the service-role key. |
+| `DATABASE_URL` | Supabase | Server data access under RLS | Server-only. Transaction pooler URI (port 6543). |
+| `DATABASE_SSL_CA` | Supabase | Verifying the database certificate | Server-only. Paste the CA certificate (Project Settings › Database › SSL). |
+| `ADMIN_EMAILS` | This app | First administrator(s) of the primary organization | Server-only, comma-separated. Applied after the email is confirmed. |
+| `PRIMARY_ORG_NAME` / `PRIMARY_ORG_SLUG` | This app | Primary organization | Defaults: Timeless Carat Properties / `timeless-carat-properties`. |
+| `STRIPE_WEBHOOK_SECRET` | Stripe | Recording settlements (ACH) and failures | `whsec_…`; endpoint `https://<domain>/api/stripe/webhook`, events `checkout.session.*`. |
+| `PLAID_TOKEN_ENCRYPTION_KEY` | This app | Keeping linked Plaid Items | 32 random bytes, base64. Without it Items are removed after each check. |
+| `ELEVENLABS_API_KEY` / `ELEVENLABS_AGENT_ID` | ElevenLabs | Assistant | Server-only key; agent `agent_0501m8nffy4pec6bfr2rwapgmchb`. |
+| `ASSISTANT_TOOL_SECRET` | This app | Assistant tools that read the user's data | ≥ 32 chars. |
+| `SUPABASE_WEBHOOK_SECRET` | This app / Supabase | Database webhooks | ≥ 32 chars; same value as Vault `app_webhook_secret`. |
 | `SKIP_ENV_VALIDATION` | — | Emergency only | `1` skips the build and startup checks. |
 
 Not configured through env:
-- **ElevenLabs concierge:** visitors paste their own API key into the chat widget, and it is kept in `sessionStorage`.
 - **Vercel Analytics:** enable it in the Vercel dashboard.
-- **Database:** there is none yet; data is in the visitor's browser. See Known issues.
+- **Supabase dashboard (owner):** enforce MFA, password length + leaked-password check, JWT expiry, SSL enforcement, network restrictions, PITR; see `docs/DATABASE_SRG_COMPLIANCE.md` §7.
 
 ---
 
@@ -161,29 +206,27 @@ The repo's GitHub "Website" field still points at `property-rental-murex.vercel.
 
 ## Known issues and open items needing the owner
 
-**Blocking a real public launch**
-1. **Data is stored per browser.** The app uses SQLite (`sql.js`) saved to IndexedDB in each visitor's browser. Listings, tenants, leases, payments, messages and applications are **not shared** between users or devices:
-   - a renter cannot see a lease that a landlord created in another browser
-   - nothing is backed up centrally
-   - clearing site data erases it
+**Resolved in the Supabase pass (kept for history):** per-browser data (now Supabase Postgres), no real auth
+(now Supabase Auth), browser-trusted payment amounts (now server-computed + Stripe webhook), unauthenticated
+Plaid/Stripe routes (now auth + rate limits), missing Terms/Privacy (drafts added), ElevenLabs key in the browser
+(now server-side, signed-in only), unused Supabase/pg dependencies (now used).
 
-   A shared server database is needed (Postgres or Supabase; `@supabase/supabase-js`, `@supabase/ssr` and `pg` are already installed but unused), along with moving `lib/*.js` queries to server routes. **Owner input:** pick the database provider and provide the project and credentials.
-2. **There is no real authentication.** Sign-in is name + email with no password or email verification, checked only inside the browser. Anyone can type any email, including an admin email, into their own browser. That gives them admin over their *own* local copy only, not anyone else's data, but it is not access control. This needs a real auth provider (Supabase Auth, Auth.js or Clerk) together with item 1.
-3. **Payment amounts are trusted from the browser.**
-   - `/api/stripe/checkout` and `/api/plaid/pay` charge whatever amount and charge ID the client sends, because the server has no ledger to check against.
-   - There is no Stripe webhook, so a payment is recorded only by the browser that made it.
-   - This needs a server-side ledger and a `checkout.session.completed` / `payment_intent.succeeded` webhook with a `STRIPE_WEBHOOK_SECRET`.
-4. **The Plaid and Stripe API routes are unauthenticated and not rate-limited.** Anyone can call `/api/plaid/*` and use up Plaid credits. Add auth after item 2, plus rate limiting (Vercel Firewall rules or middleware).
-5. **Terms of Service and Privacy Policy are missing.** Plaid and Stripe require a privacy policy for production approval. **Owner input:** the legal text, after which add `/terms` and `/privacy` pages and footer links.
+**Before a public launch (owner)**
+1. **Legal review** of `/terms` and `/privacy`; fill in the placeholders (legal entity, address, contact, governing
+   law, effective dates) and remove the draft banner.
+2. **Deploy and wire the URLs:** set the env vars in Vercel, add the Stripe webhook endpoint, set the Vault webhook
+   secrets (`docs/WEBHOOKS.md`), and run `scripts/setup-elevenlabs-tools.mjs` with the deploy URL.
+3. **Supabase dashboard:** Auth URL configuration (Site URL + redirect `https://<domain>/auth/callback`), SMTP,
+   MFA, password policy, JWT expiry, SSL enforcement, network restrictions, PITR + a restore test.
+4. **Live voice check:** after deploy, open the assistant while signed in, allow the microphone, and confirm a
+   spoken reply and a tool answer (e.g. "what's my balance").
 
 **Should do**
 
 6. **The CSP is report-only.** Test it on Preview with real Stripe, Plaid and Mapbox keys, fix any violations, then change `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `next.config.mjs`.
-7. **The ElevenLabs concierge asks visitors for an API key.** That isn't suitable for a public site. For production, use a public agent ID or a server-signed URL (`ELEVENLABS_API_KEY` server-side), or hide the widget.
-8. **There are no automated tests.** Add at least smoke tests (Playwright) for sign-in, the admin overview, adding a property and unit, and the renter dashboard, and run them in CI with `npm run check`.
+8. **Browser tests:** database policy tests exist (`supabase/tests/run.sh`); there are still no browser tests in CI. Add at least smoke tests (Playwright) for sign-in, the admin overview, adding a property and unit, and the renter dashboard, and run them in CI with `npm run check`.
 9. **There is no type checking.** The project is JavaScript (`jsconfig.json`), so typecheck is not applicable. Consider `// @ts-check` or a gradual move to TypeScript.
 10. **Demo seed content** (`properties.json` and `lib/db.js` seeds) comes from the upstream tutorial: sample listings and stock photos. It appears only in demo mode. Replace it with real listings or remove it before any public demo.
 11. **Next.js 16** is the current major version. 15.5.x still receives security backports, but plan the upgrade: it renames middleware to proxy, makes Turbopack the default, and removes `next lint`, which this repo already stopped using. ESLint 9 is flagged as deprecated by npm, but `eslint-config-next@15` supports only up to 9, so upgrade both together.
-12. **Unused dependencies:** `@supabase/ssr`, `@supabase/supabase-js` and `pg`. Keep them for item 1 or remove them.
 13. **The `/renter` page is heavy** (about 474 kB of route JS, which was already the case before this pass). The PDF receipt renderer (`@react-pdf/renderer`) ends up in that page's bundle. Load `ReceiptDocument` only when a receipt is requested so the page gets smaller.
 14. **Repository metadata:** the GitHub "Website" field points at the upstream deployment (`property-rental-murex.vercel.app`). The Vercel account has no project for this repo yet.

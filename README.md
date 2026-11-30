@@ -67,8 +67,10 @@ PropertyRental is a real estate application designed to streamline the process o
 ### Prerequisites
 
 - **Node.js** 20.9 or newer
-- **Stripe** account (test keys are fine) for rent payments, optional
-- **Plaid** account (Sandbox is fine) for bank payments and applicant verification, optional
+- **Supabase** project for live mode (accounts, database, photos). Demo mode needs nothing.
+- **Stripe** account (test keys are fine) for rent payments (card and ACH), optional
+- **Plaid** account (Sandbox is fine) for applicant identity and income verification, optional
+- **ElevenLabs** API key for the voice/text assistant, optional
 - **Mapbox** and **Google Geocoding** keys for the property map, optional
 
 ### Environment Setup
@@ -90,13 +92,18 @@ PropertyRental is a real estate application designed to streamline the process o
    turns its feature off, and the build/server log lists what is missing. Malformed keys (or a secret key placed in a
    `NEXT_PUBLIC_` variable) stop the build. See `MAINTENANCE_LOG.md` for what each variable is for.
 
-   There is no database variable. Data lives in a SQLite database that runs in the browser and is saved to IndexedDB,
-   so it is per-browser (see "Known issues" in `MAINTENANCE_LOG.md`).
+   - **Demo mode** (`NEXT_PUBLIC_DEMO_DATA=true`, the default in `npm run dev`) keeps everything in an in-browser SQLite
+     database (IndexedDB) seeded with sample listings, tenants, leases, payments, tickets and leads, signs you in as a
+     demo admin, and shows a "Demo mode" banner. No services needed.
+   - **Live mode** uses Supabase: Auth (email + password or magic link), Postgres with Row Level Security, and Storage for
+     listing photos. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `DATABASE_URL` (transaction
+     pooler, port 6543), apply `supabase/migrations/*.sql` in order, and list your address in `ADMIN_EMAILS`. After you
+     confirm your email and sign in, you are the administrator of the primary organization; add landlords and admins
+     from Management › Landlords › Team access.
 
-   - **Demo mode** (`NEXT_PUBLIC_DEMO_DATA=true`, the default in `npm run dev`) seeds sample listings, tenants, leases,
-     payments, tickets and leads, signs you in as a demo admin, and shows a "Demo mode" banner.
-   - **Live mode** (the default for production builds) starts empty. Set `NEXT_PUBLIC_ADMIN_EMAILS` to your email and sign
-     in with it to get the admin role; more admins can be added from Management › Landlords › Team access.
+   Multi-tenancy, access rules, audit and encryption: [`docs/DATABASE_DESIGN.md`](./docs/DATABASE_DESIGN.md) and
+   [`docs/DATABASE_SRG_COMPLIANCE.md`](./docs/DATABASE_SRG_COMPLIANCE.md). Webhooks: [`docs/WEBHOOKS.md`](./docs/WEBHOOKS.md).
+   Assistant: [`docs/ELEVENLABS.md`](./docs/ELEVENLABS.md).
 
 4. Run the development server:
 
@@ -106,7 +113,8 @@ PropertyRental is a real estate application designed to streamline the process o
 
 5. Open [http://localhost:3000](http://localhost:3000) to view the app in your browser.
 
-6. Before pushing, run `npm run check` (lint + production build) and `npm audit`.
+6. Before pushing, run `npm run check` (lint + production build) and `npm audit`. With a local Postgres, run the
+   database policy tests: `PGHOST=/tmp PGPORT=5432 PGUSER=postgres supabase/tests/run.sh`.
 
 ## Usage
 
