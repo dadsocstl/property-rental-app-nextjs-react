@@ -3,6 +3,7 @@
 import { PageHeader, QueryState, StatusBadge, money, monthLabel, shortDate } from '@/components/admin/primitives';
 import { buttonVariants } from '@/components/ui/button';
 import { useOverview } from '@/hooks/use-admin';
+import { useExpiringDocuments } from '@/hooks/use-documents';
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
@@ -119,6 +120,7 @@ function GettingStarted({ drafts }) {
 
 export default function OverviewView() {
   const { data, error, isLoading } = useOverview();
+  const { data: expiringDocs } = useExpiringDocuments(60);
 
   return (
     <>
@@ -213,6 +215,30 @@ export default function OverviewView() {
                 </ul>
               ) : (
                 <Empty>No leases end in the next 60 days.</Empty>
+              )}
+            </Panel>
+
+            <Panel title='Documents expiring in the next 60 days' href='/admin/documents' linkLabel='Document library'>
+              {expiringDocs?.length ? (
+                <ul className='flex flex-col divide-y divide-border/50'>
+                  {expiringDocs.slice(0, 8).map((d) => (
+                    <li key={d.id} className='flex flex-wrap items-center justify-between gap-2 py-3'>
+                      <p>
+                        <span className='font-medium'>{d.title}</span>{' '}
+                        <span className='text-muted-foreground'>
+                          · {d.property_name ?? 'Unassigned'}
+                          {d.is_sample ? ' · Sample' : ''}
+                        </span>
+                      </p>
+                      <p className='text-sm text-muted-foreground'>
+                        {d.expired ? 'Expired' : 'Expires'}{' '}
+                        <span className='font-semibold text-foreground'>{shortDate(d.expires_on)}</span>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Empty>No certificates or leases on file expire in the next 60 days.</Empty>
               )}
             </Panel>
           </div>

@@ -1,17 +1,16 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse } from 'next/server';
+import { DEMO_DATA } from '@/lib/dev';
 
 // Refreshes the Supabase session cookie on every page request and keeps signed-out visitors out of the
 // account and management areas. Pages still check roles themselves and every query is checked again by RLS;
 // this is only the first gate. Demo mode (in-browser data) has no server session, so it is skipped there.
 
-const DEMO =
-  process.env.NEXT_PUBLIC_DEMO_DATA === 'true' ||
-  (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_DEMO_DATA !== 'false');
+const DEMO = DEMO_DATA;
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-const PROTECTED = ['/admin', '/renter', '/profile', '/messages', '/properties/saved', '/properties/add', '/apply'];
+const PROTECTED = ['/admin', '/renter', '/contractor', '/profile', '/messages', '/properties/saved', '/properties/add', '/apply', '/applications'];
 const isProtected = (path) =>
   PROTECTED.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) || /^\/properties\/[^/]+\/edit$/.test(path);
 

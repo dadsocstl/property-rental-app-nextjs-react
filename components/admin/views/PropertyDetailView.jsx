@@ -1,5 +1,6 @@
 'use client';
 
+import MarketContext from '@/components/property-data/MarketContext';
 import FormDialog from '@/components/admin/FormDialog';
 import { Field, PageHeader, QueryState, Select, StatusBadge, humanize, money, shortDate } from '@/components/admin/primitives';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -127,6 +128,7 @@ export default function PropertyDetailView({ propertyId }) {
                     </div>
                   ))}
                 </dl>
+                <MarketContext property={property} propertyId={propertyId} />
               </div>
 
               <div className='flex flex-col gap-6'>

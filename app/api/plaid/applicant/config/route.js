@@ -7,6 +7,7 @@ export async function GET() {
   return NextResponse.json({
     identity: configured,
     income: configured,
+    bank: configured,
     idvTemplate: configured && Boolean(process.env.PLAID_IDV_TEMPLATE_ID),
   });
 }

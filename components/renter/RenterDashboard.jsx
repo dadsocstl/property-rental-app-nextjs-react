@@ -14,6 +14,7 @@ import {
   shortDate,
 } from '@/components/admin/primitives';
 import WorkTicketDialog from '@/components/renter/WorkTicketDialog';
+import DocumentLibrary from '@/components/documents/DocumentLibrary';
 import WorkTickets from '@/components/renter/WorkTickets';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/context/SessionContext';
@@ -244,6 +245,12 @@ export default function RenterDashboard() {
             <WorkTickets
               tickets={account.workOrders}
               unitLabel={account.lease ? `${account.lease.unit_name}, ${account.lease.property_name}` : undefined}
+            />
+
+            <DocumentLibrary
+              title='My documents'
+              description='Your lease, notices and receipts. Upload a photo of a receipt or a PDF to keep it with your account.'
+              variant='renter'
             />
           </>
         )}

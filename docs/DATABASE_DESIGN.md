@@ -1,16 +1,18 @@
 # Timeless Carat Properties: database design note (for the SRG mapping)
 
 Status: schema settled and applied to Supabase project `timeless-carat-properties` (ref `bfcnupmdawndkbarqvhq`,
-us-east-2) on 2026-11-29. Source of truth: `supabase/migrations/*.sql` (7 files, applied in order). Local
-verification: `supabase/tests/run.sh` (29 checks, incl. cross-tenant denial).
+us-east-2) on 2026-11-29. Source of truth: `supabase/migrations/*.sql` (8 files, applied in order). Local
+verification: `supabase/tests/run.sh` (RLS checks, incl. cross-tenant denial and document-library isolation).
 
 ## Tables
 public (API-exposed, RLS enabled + FORCED on all):
 - profiles (1:1 auth.users; no role column), organizations, memberships (org_id, user_id, role
   admin|landlord|tenant|auditor, property_ids uuid[] = ABAC attribute)
 - properties, units, bookmarks, messages
+- property_data_cache (org-scoped USPS / RentCast / HUD / Walk Score payloads), lease_renewal_alerts
+- private.property_data_shared_cache, private.property_data_usage (monthly API caps)
 - tenants, leases, rent_charges, payments, payment_attempts, vendors, work_orders, work_order_events
-- applications, crm_leads, crm_activities, notifications, audit_log
+- applications, crm_leads, crm_activities, notifications, documents, document_versions, document_shares, audit_log
 private (not exposed; no grants to anon/authenticated; RLS forced, no policies):
 - plaid_items (Vault secret id only), applicant_checks (result_enc bytea), stripe_events, rate_limits,
   retention_policy, auth_audit_cursor
@@ -28,6 +30,7 @@ cross-org foreign keys (tenant/vendor/unit/application in another org).
   current_org_id, org_role, is_org_admin, is_org_manager, managed_property_ids (admin: all in org; landlord:
   owned or in memberships.property_ids), managed_unit_ids, managed_tenant_ids, my_tenant_ids, my_unit_ids,
   my_charge_ids, my_work_order_ids.
+- documents: landlords/admins see org or managed-property files; tenants see their own and those linked to their lease/unit or shared with them; contractors/subs see project documents (`private.my_project_ids()`, filled once escrow membership exists) or shares.
 - Rules: admin = whole org; landlord = only managed properties and their units/leases/charges/payments/
   tickets/applications/tenants-on-those-leases; tenant = own lease/charges/payments/tickets (public thread
   only); applicant = own applications; auditor = audit_log of org only; anon = published listings + vacant units.
@@ -49,13 +52,14 @@ cross-org foreign keys (tenant/vendor/unit/application in another org).
 - Input validation: check constraints on every free-text column (length), email formats, enums, money >= 0,
   JSON array shapes, notification links must be relative.
 - pgaudit (schema extensions): postgres `ddl, role`; service_role `ddl, role, write`.
-- Storage: property-images bucket, per-user folder write/update/delete, no list policy.
+- Storage: property-images bucket, per-user folder write/update/delete, no list policy. Private `documents` bucket (`{org_id}/{document_id}/{version}/…`), 25 MB, PDF/DOCX/JPEG/PNG/HEIC, RLS mirrored from `documents`, signed-URL downloads.
 
 ## Audit
 - `public.audit_log` (who: actor uuid + db_role; what: action/table/row_id/changed_columns (names only);
   when; tenant: org_id; detail jsonb). Triggers `*_zz_audit` on profiles, organizations, memberships,
   properties, tenants, leases, rent_charges, payments, payment_attempts, vendors, work_orders, applications,
-  crm_leads, private.plaid_items, private.applicant_checks.
+  property_data_cache, lease_renewal_alerts,
+  crm_leads, documents, document_versions, document_shares, private.plaid_items, private.applicant_checks.
 - Append-only: no UPDATE/DELETE/TRUNCATE grants for anyone incl. service_role; triggers block UPDATE,
   TRUNCATE, and DELETE of rows younger than retention (only `private.purge_expired()` removes old rows).
 - Read: org admins and auditors (RLS), DB role `audit_reader` (NOLOGIN, select only).
@@ -92,3 +96,13 @@ Tools `/api/assistant/tools/*` verify the token and run as that user under RLS; 
 MFA enforcement, password policy (length/leaked-password check), JWT expiry, SSL enforcement toggle, network
 restrictions, connection pool limits, PITR/backups + restore test, log drains/alerting, FIPS (not offered on
 hosted Supabase).
+
+## Property data integrations
+
+Server-only modules in `lib/property-data/` call USPS Addresses v3 (OAuth), RentCast `/properties` and
+`/avm/rent/long-term`, HUD User FMR / income limits (by ZIP via the USPS crosswalk), and Walk Score.
+Responses are cached in `private.property_data_shared_cache` (so a paid call is never repeated for the
+same property) and in org-scoped `public.property_data_cache` (forced RLS). RentCast is invoked when a
+landlord adds a unit or when the daily lease-renewal job (Vercel cron `0 15 * * *`, 9:00 AM America/Chicago)
+refreshes an estimate 90 days before a lease ends. Sample payloads (`is_sample`) are allowed only for
+organizations with `is_demo = true`. Missing API keys degrade to a `not_configured` state.

@@ -83,7 +83,7 @@ function IncomeResult({ value }) {
  * Runs one Plaid check for the applicant. The server creates the Link token (Identity Verification or Income) and
  * reads the result back from Plaid, so what the landlord sees never comes from the browser.
  */
-export default function VerifyStep({ kind, applicant, applicantId, value, onChange, disabled, disabledReason, unavailable }) {
+export default function VerifyStep({ kind, applicant, applicantId, applicationId, value, onChange, disabled, disabledReason, unavailable }) {
   const copy = COPY[kind];
   const [phase, setPhase] = useState('idle');
   const [session, setSession] = useState(null);
@@ -95,7 +95,7 @@ export default function VerifyStep({ kind, applicant, applicantId, value, onChan
     setError(null);
     setPhase('creating');
     try {
-      const body = { step: kind, applicantId, applicant };
+      const body = { step: kind, applicantId, applicationId, applicant };
       setSession(await postJson('/api/plaid/applicant/link-token', body));
       setPhase('linking');
     } catch (e) {
@@ -113,6 +113,7 @@ export default function VerifyStep({ kind, applicant, applicantId, value, onChan
         step: kind,
         method: session.method,
         applicantId,
+        applicationId,
         applicant,
         publicToken,
         institution: metadata?.institution?.name,

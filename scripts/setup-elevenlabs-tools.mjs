@@ -35,6 +35,8 @@ const TOOLS = [
   ['portfolio_overview', 'For admins and landlords: units, occupancy, rent due and collected this month, arrears, open work orders.', noArgs],
   ['open_work_orders', 'For admins and landlords: open maintenance work orders on properties they manage.', noArgs],
   ['vacancies', 'For admins and landlords: vacant units they manage, with market rent and days vacant.', noArgs],
+  ['my_project_milestones', 'Milestone payments: for landlords, escrow totals and milestones awaiting review; for contractors, their own project milestones, to-dos and payouts.', noArgs],
+  ['list_my_documents', 'List documents the signed-in user is allowed to see: title, category, linked property and expiry. Does not return file contents.', noArgs],
 ];
 
 const existing = (await call('GET', '/tools')).tools ?? [];

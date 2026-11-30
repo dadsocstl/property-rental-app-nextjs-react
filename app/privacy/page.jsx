@@ -45,12 +45,68 @@ export default function PrivacyPage() {
 
       <h3>Rental applications and identity verification</h3>
       <p>
-        If you apply to rent, we collect the application information you submit (such as contact details, employment
-        and income information you provide, and the property and unit you are applying for). Identity verification,
-        and in some cases income verification, is performed by Plaid. Plaid may collect government identification
-        images, a selfie or similar biometric check, and other information needed to complete Plaid Identity
-        Verification (IDV). We receive verification results and related status information needed to process the
-        application; Plaid processes the underlying identity documents according to its own policies.
+        If you apply to rent, we collect the application information you submit step by step: contact details, current
+        and previous addresses and rental history, employment and income information you provide, the names of
+        co-applicants and other occupants, pets and vehicles, references, a list of supporting documents, your screening
+        consent and your typed electronic signature (with the time and a one-way hash of your IP address as evidence of
+        signing). Drafts are visible only to you and are deleted after <LegalPlaceholder>[90]</LegalPlaceholder> days of
+        inactivity. We do not ask for your Social Security number or date of birth. Identity verification, and in some
+        cases income verification, is performed by Plaid. Plaid may collect government identification images, a selfie or
+        similar biometric check, and other information needed to complete Plaid Identity Verification (IDV). We receive
+        and keep only the verification status, a verification reference and timestamps; Plaid processes the underlying
+        identity documents according to its own policies.
+      </p>
+
+      <h3>Bank account verification (Plaid Auth)</h3>
+      <p>
+        If you choose to verify a bank account on an application, you connect it through Plaid. Plaid shares the
+        account and routing numbers with our server so the account can be confirmed; we do not show them to anyone, do
+        not write them to our logs and do not store them. We keep only the institution name, account type, the last 2–4
+        digits, the verification status and whether the account holder name matched. The Plaid access token is
+        encrypted and stored in a secrets vault, and you can remove the connection at any time. Plaid&apos;s handling of
+        your data is described in the{' '}
+        <a href='https://plaid.com/legal/#end-user-privacy-policy' target='_blank' rel='noopener noreferrer'>
+          Plaid End User Privacy Policy
+        </a>
+        . <LegalPlaceholder>[Confirm the Plaid data-use disclosures required by our Plaid agreement and use case.]</LegalPlaceholder>
+      </p>
+
+      <h3>Renter profiles</h3>
+      <p>
+        We generate a renter profile from your applications, tenancies on the Service, rent payments and reviews: a
+        display name (first name and last initial), verification badges, an income-to-rent ratio, the cities and dates
+        of your rental history, time renting on the Service, your on-time payment rate, the types of references you
+        listed and a summary of landlord reviews. You choose which sections appear, can preview exactly what landlords
+        see, and decide on each application whether that landlord may view it. Only landlords and property managers of a
+        property you applied to (with your consent) or rented can see it; there is no public directory. Profiles never
+        include your Social Security number, date of birth, bank account numbers, identity documents, contact details,
+        occupants or information about protected characteristics.
+      </p>
+
+      <h3>Reviews</h3>
+      <p>
+        After a lease ends, or once it has been active for at least 60 days, landlords may review tenants and tenants may
+        review landlords. Reviews about tenants are visible to the tenant and to landlords who manage a property that
+        tenant applied to or rented; reviews about landlords are visible to the landlord and to renters on the Service.
+        The author always sees their own review. Reviews are screened for profanity and for references to protected
+        characteristics and are checked by a moderator before publication. The person reviewed can respond publicly and
+        dispute a review; disputes are decided by a moderator who is not a party. Review actions are recorded in our
+        audit log.
+      </p>
+
+      <h3>Tenant screening, consumer reports and fair housing</h3>
+      <p>
+        <LegalPlaceholder>
+          [LEGAL REVIEW REQUIRED: Confirm whether any part of the Service (verification results, renter profiles or
+          reviews shared with landlords) makes us a consumer reporting agency under the Fair Credit Reporting Act. If so,
+          describe permissible purpose, accuracy procedures, the right to a free file disclosure and to dispute, and
+          adverse action notices; otherwise state that we do not furnish consumer reports and that screening reports, if
+          any, come from a licensed tenant-screening provider named here.]
+        </LegalPlaceholder>{' '}
+        Landlords using the Service must comply with fair housing laws and may not use the Service to discriminate on the
+        basis of race, color, religion, sex (including sexual orientation and gender identity), national origin,
+        familial status, disability, or any other characteristic protected by federal, state or local law, including
+        source of income where applicable.
       </p>
 
       <h3>Payments</h3>

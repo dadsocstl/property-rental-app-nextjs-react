@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { formatRate } from '@/lib/utils';
 import { ArrowRight, Bath, BedDouble, MapPin, Ruler } from 'lucide-react';
 import Image from 'next/image';
+import WalkScoreBadge from '@/components/property-data/WalkScoreBadge';
 import Link from 'next/link';
 
 const FeaturedPropertyCard = ({ property }) => {
@@ -33,6 +34,7 @@ const FeaturedPropertyCard = ({ property }) => {
           <MapPin className='size-4' />
           {property.location.city}, {property.location.state}
         </p>
+        <WalkScoreBadge property={property} />
         <ul className='flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground'>
           <li className='flex items-center gap-1.5'>
             <BedDouble className='size-4' /> {property.beds} Beds

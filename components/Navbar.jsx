@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useSession } from '@/context/SessionContext';
 import { cn } from '@/lib/utils';
-import { Bell, Bookmark, Building2, LogOut, Menu, Plus, User, UserRoundCog, Wallet, X } from 'lucide-react';
+import { Bell, Bookmark, Building2, ClipboardList, Folder, HardHat, IdCard, LogOut, Menu, Plus, User, UserRoundCog, Wallet, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -114,6 +114,36 @@ const Navbar = () => {
                   <DropdownMenuItem asChild>
                     <Link href='/renter'>
                       <Wallet /> My Rent
+                    </Link>
+                  </DropdownMenuItem>
+                  {['contractor', 'subcontractor', 'inspector'].includes(session.user.role) && (
+                    <DropdownMenuItem asChild>
+                      <Link href='/contractor'>
+                        <HardHat /> Contractor portal
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem asChild>
+                    <Link
+                      href={
+                        ['contractor', 'subcontractor', 'inspector'].includes(session.user.role)
+                          ? '/contractor/documents'
+                          : session.user.role === 'admin' || session.user.role === 'landlord'
+                            ? '/admin/documents'
+                            : '/renter#documents'
+                      }
+                    >
+                      <Folder /> Documents
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href='/applications'>
+                      <ClipboardList /> My Applications
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href='/renter/profile'>
+                      <IdCard /> Renter Profile & Reviews
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>

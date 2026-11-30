@@ -41,6 +41,8 @@ export default function PayDialog({ charge, onClose }) {
   const [receipt, setReceipt] = useState(null);
 
   const demo = Boolean(config?.demo);
+  const simulated = Boolean(config?.simulated);
+  const testMode = Boolean(config?.testMode);
   const online = Boolean(config?.online);
   const locked = step === 'confirming' || busy;
 
@@ -74,7 +76,18 @@ export default function PayDialog({ charge, onClose }) {
         }
         return;
       }
-      setCheckout(await postJson('/api/stripe/checkout', { chargeId: charge.id, amountCents: cents }));
+      const result = await postJson('/api/stripe/checkout', { chargeId: charge.id, amountCents: cents });
+      if (result?.simulated) {
+        setReceipt({
+          amountCents: result.amountCents ?? cents,
+          label: result.label || 'Simulated (demo)',
+          reference: result.reference,
+        });
+        setStep('done');
+        await refreshDb();
+        return;
+      }
+      setCheckout(result);
       setStep('checkout');
     } catch (err) {
       setError(err.message);
@@ -135,9 +148,13 @@ export default function PayDialog({ charge, onClose }) {
               <span className='text-xs leading-relaxed text-muted-foreground'>
                 {demo
                   ? 'Demo mode: no real payment is taken. A sample payment is recorded in this browser only.'
-                  : online
-                    ? 'Secure checkout by Stripe. Bank (ACH) payments take a few business days to settle and show as processing until then.'
-                    : 'Online payment is not set up yet. Contact management to pay another way.'}
+                  : simulated
+                    ? 'Simulated (demo): no real money moves. A clearly labeled sample payment is recorded on this demo account.'
+                    : testMode
+                      ? 'Stripe test mode: no real money moves. Use Stripe test cards or test bank accounts only.'
+                    : online
+                      ? 'Secure checkout by Stripe. Bank (ACH) payments take a few business days to settle and show as processing until then.'
+                      : 'Online payment is not set up yet. Contact management to pay another way.'}
               </span>
             </div>
             {error && (
@@ -186,8 +203,8 @@ export default function PayDialog({ charge, onClose }) {
               <Button variant='outline' onClick={onClose}>
                 Cancel
               </Button>
-              <Button type='submit' form='pay-form' disabled={busy || (!demo && !online)}>
-                {busy ? 'Preparing…' : demo ? 'Record demo payment' : 'Continue to payment'}
+              <Button type='submit' form='pay-form' disabled={busy || (!demo && !online && !simulated)}>
+                {busy ? 'Preparing…' : demo || simulated ? 'Record demo payment' : 'Continue to payment'}
               </Button>
             </>
           )}

@@ -7,7 +7,9 @@ const admin = await import('@/lib/core/admin');
 const data = await import('@/lib/core/data');
 const renter = await import('@/lib/core/renter');
 const apply = await import('@/lib/core/apply');
+const applications = await import('@/lib/core/applications');
 const crm = await import('@/lib/core/crm');
+const documents = await import('@/lib/core/documents');
 const { withUser, withService, sql } = await import('@/lib/server/pg');
 const { elevated } = await import('@/lib/db');
 
@@ -59,7 +61,7 @@ let chargeId;
 let workOrderId;
 
 await step('new auth users get a profile', async () => {
-  const { rows } = await direct.query('SELECT username FROM public.profiles ORDER BY username');
+  const { rows } = await direct.query(`SELECT username FROM public.profiles WHERE email NOT LIKE '%@demo.timelesscarat.example' AND email NOT LIKE '%@tcp.demo' ORDER BY username`);
   assert.equal(rows.length, 7);
   assert.equal((await as(boss, () => data.getSessionUser())).role, 'admin');
   assert.equal((await as(host, () => data.getSessionUser())).role, 'landlord');
@@ -242,17 +244,26 @@ await step('applications: verification fields are server-only; applicant withdra
   const vacant = await as(boss, () => admin.addUnit({ propertyId, name: 'Unit B', bedrooms: 1, bathrooms: 1, marketRent: '1200' }));
   assert.ok(vacant);
   const [unitB] = (await as(null, () => apply.getApplyableUnits(propertyId))).filter((u) => u.name === 'Unit B');
-  const result = await as(applicant, () =>
-    apply.submitApplication({
+  // Live path of the quick form (lib/actions/custom-apply.js): draft + sign as the applicant, the server
+  // attaches the Plaid result it read itself, then the applicant submits.
+  const applicationId = await as(applicant, () =>
+    apply.prepareQuickApplication({
       firstName: 'Ann', lastName: 'Applicant', email: 'apply@example.test', unitId: unitB.id, consent: true,
       identity: { status: 'verified', method: 'plaid_identity' },
     })
   );
+  const result = { applicationId };
+  await rejects(
+    as(applicant, () => sql.run("UPDATE public.applications SET idv_status = 'verified' WHERE id = ?", [applicationId])),
+    /verification|server|cannot|not allowed|Only/i
+  );
   const [mine] = await as(applicant, () => apply.getMyApplications());
   assert.equal(mine.idv_status, 'not_started', 'browser-supplied verification must be discarded');
+  await rejects(as(applicant, () => applications.submitApplicationDraft(applicationId)), /identity/i);
   await as(applicant, () =>
-    elevated(() => sql.run("UPDATE public.applications SET idv_status = 'verified' WHERE id = ?", [result.applicationId]))
+    elevated(() => sql.run("UPDATE public.applications SET idv_status = 'verified', idv_checked_at = now() WHERE id = ?", [applicationId]))
   );
+  await as(applicant, () => applications.submitApplicationDraft(applicationId));
   assert.equal((await as(applicant, () => apply.getMyApplications()))[0].idv_status, 'verified');
   const leads = await as(boss, () => crm.getLeads());
   assert.equal(leads.find((l) => l.email === 'apply@example.test').stage, 'applied');
@@ -484,6 +495,180 @@ await step('assistant tools: tool token binds the user; queries run under RLS; c
   assert.equal(strangerLease.found, false);
   const logged = await direct.query("SELECT count(*)::int AS n FROM public.audit_log WHERE table_name LIKE 'assistant:%'");
   assert.ok(logged.rows[0].n >= 5);
+});
+
+await step('document library: tenant A cannot see tenant B documents', async () => {
+  const sam = await makeUser('sam@example.test', 'Sam');
+  const samTenant = await as(boss, () => admin.addTenant({ firstName: 'Sam', lastName: 'Other', email: 'sam@example.test' }));
+  await direct.query('SELECT private.link_tenant_accounts($1)', [sam.sub]);
+  const rileyDoc = await as(riley, () =>
+    documents.createDocumentRecord({ title: 'Riley rent receipt', category: 'receipt', vendorName: 'Riley', amountCents: 150000 })
+  );
+  const samDoc = await as(sam, () =>
+    documents.createDocumentRecord({ title: 'Sam rent receipt', category: 'receipt', vendorName: 'Sam', amountCents: 120000 })
+  );
+  const rileySees = await as(riley, () => documents.listDocuments());
+  const samSees = await as(sam, () => documents.listDocuments());
+  assert.ok(rileySees.some((d) => d.id === rileyDoc.id));
+  assert.ok(!rileySees.some((d) => d.id === samDoc.id), 'Riley must not see Sam\'s receipt');
+  assert.ok(samSees.some((d) => d.id === samDoc.id));
+  assert.ok(!samSees.some((d) => d.id === rileyDoc.id), 'Sam must not see Riley\'s receipt');
+  assert.equal((await as(sam, () => documents.getDocument(rileyDoc.id))), null);
+});
+
+await step('document library: contractors see project documents by escrow scope, or shares', async () => {
+  const builder = await makeUser('builder@example.test', 'Builder');
+  const sparky = await makeUser('sparky@example.test', 'Sparky');
+  await direct.query(
+    "INSERT INTO public.memberships (org_id, user_id, role) VALUES ($1, $2, 'contractor'), ($1, $3, 'subcontractor')",
+    [orgA, builder.sub, sparky.sub]
+  );
+  const ownerId = (await direct.query("SELECT user_id FROM public.memberships WHERE org_id = $1 AND role = 'admin' LIMIT 1", [orgA])).rows[0].user_id;
+  const propertyId = (await direct.query(
+    `INSERT INTO public.properties (org_id, owner, name, type, beds, baths, square_feet, street, city, state)
+     VALUES ($1, $2, 'Docs Project House', 'House', 2, 1, 900, '100 Sample St', 'St. Louis', 'MO') RETURNING id`,
+    [orgA, ownerId]
+  )).rows[0].id;
+  const gc = (await direct.query(
+    "INSERT INTO public.contractors (org_id, user_id, company_name, kind, status) VALUES ($1, $2, 'Docs GC', 'general', 'active') RETURNING id",
+    [orgA, builder.sub]
+  )).rows[0].id;
+  const sub = (await direct.query(
+    "INSERT INTO public.contractors (org_id, user_id, parent_id, company_name, kind, trade, status) VALUES ($1, $2, $3, 'Docs Electric', 'sub', 'electrical', 'active') RETURNING id",
+    [orgA, sparky.sub, gc]
+  )).rows[0].id;
+  const projectId = (await direct.query(
+    "INSERT INTO public.escrow_projects (property_id, gc_contractor_id, title, contract_cents, status) VALUES ($1, $2, 'Docs kitchen', 1000000, 'active') RETURNING id",
+    [propertyId, gc]
+  )).rows[0].id;
+  await direct.query("INSERT INTO public.project_members (project_id, contractor_id, role) VALUES ($1, $2, 'gc'), ($1, $3, 'sub')", [projectId, gc, sub]);
+  const [mineMs, otherMs] = (await direct.query(
+    `INSERT INTO public.milestones (project_id, position, title, amount_cents, assignee_contractor_id)
+     VALUES ($1, 1, 'Wiring', 500000, $2), ($1, 2, 'Cabinets', 500000, NULL) RETURNING id`,
+    [projectId, sub]
+  )).rows.map((r) => r.id);
+
+  const orgWide = await as(boss, () => documents.createDocumentRecord({ title: 'Internal lease packet', category: 'lease' }));
+  const projectDoc = await as(boss, () => documents.createDocumentRecord({ title: 'Kitchen contract', category: 'contract', projectId }));
+  const wiringDoc = await as(boss, () =>
+    documents.createDocumentRecord({ title: 'Wiring inspection', category: 'inspection', projectId, milestoneId: mineMs })
+  );
+  const cabinetDoc = await as(boss, () =>
+    documents.createDocumentRecord({ title: 'Cabinet invoice', category: 'invoice', projectId, milestoneId: otherMs })
+  );
+  // The GC sees every file on its project; the sub only files on milestones in its scope.
+  const gcSees = (await as(builder, () => documents.listDocuments())).map((d) => d.id);
+  assert.ok([projectDoc.id, wiringDoc.id, cabinetDoc.id].every((id) => gcSees.includes(id)), 'GC sees the project files');
+  assert.ok(!gcSees.includes(orgWide.id), 'contractor should not see unrelated org documents');
+  const subSees = (await as(sparky, () => documents.listDocuments())).map((d) => d.id);
+  const subDirect = (await as(sparky, () => sql.query('SELECT id FROM public.documents'))).map((d) => d.id);
+  assert.ok(subDirect.includes(wiringDoc.id), 'sub sees its milestone file');
+  assert.ok(!subDirect.includes(cabinetDoc.id) && !subDirect.includes(projectDoc.id), 'RLS hides out-of-scope project files from the sub');
+  assert.ok(!subSees.includes(cabinetDoc.id));
+  // A sub cannot file a document against a milestone outside its scope.
+  await rejects(
+    as(sparky, () => documents.createDocumentRecord({ title: 'Sneaky', category: 'other', projectId, milestoneId: otherMs })),
+    /row-level security|permission denied|not allowed|not part/i
+  );
+  await as(boss, () => documents.shareDocument(orgWide.id, { userId: builder.sub }));
+  const afterShare = await as(builder, () => documents.listDocuments());
+  assert.ok(afterShare.some((d) => d.id === orgWide.id), 'share should grant access');
+});
+
+await step('document library: storage paths are denied across organizations', async () => {
+  const inA = await as(boss, () => documents.createDocumentRecord({ title: 'Org A file', category: 'other' }));
+  const orgAId = (await direct.query('SELECT org_id FROM public.documents WHERE id = $1', [inA.id])).rows[0].org_id;
+  const pathA = `${orgAId}/${inA.id}/1/file.pdf`;
+  await as(boss, () => sql.run("UPDATE public.documents SET storage_path = ? WHERE id = ?", [pathA, inA.id]));
+  const inserted = await as(boss, () =>
+    sql.run("INSERT INTO storage.objects (bucket_id, name) VALUES ('documents', ?)", [pathA])
+  );
+  assert.equal(inserted, 1);
+  const asA = await as(boss, () => sql.query("SELECT name FROM storage.objects WHERE bucket_id = 'documents' AND name = ?", [pathA]));
+  assert.equal(asA.length, 1);
+  const asB = await as(otherBoss, () => sql.query("SELECT name FROM storage.objects WHERE bucket_id = 'documents' AND name = ?", [pathA]));
+  assert.equal(asB.length, 0, 'org B must not read org A storage objects');
+  const spoofPath = `${orgB}/${inA.id}/1/file.pdf`;
+  await rejects(
+    as(otherBoss, () => sql.run("INSERT INTO storage.objects (bucket_id, name) VALUES ('documents', ?)", [spoofPath])),
+    /row-level security|permission denied/,
+  );
+});
+
+await step('assistant tool list_my_documents is scoped by RLS', async () => {
+  process.env.ASSISTANT_TOOL_SECRET = 'test-secret-test-secret-test-secret-123';
+  const { runTool } = await import('@/lib/server/assistant-tools');
+  const mine = await withUser(riley, () => runTool('list_my_documents', {}), { orgId: orgA });
+  assert.equal(mine.found, true);
+  assert.ok(mine.documents.every((d) => !/Sam rent receipt/i.test(d.title)));
+  assert.ok(mine.documents.some((d) => /Riley rent receipt/i.test(d.title)));
+});
+
+
+await step('demo mode: sample org is isolated from real organizations', async () => {
+  const seeded = await direct.query('SELECT public.reset_demo_data() AS result');
+  const result = seeded.rows[0].result;
+  assert.equal(result.ok, true);
+  const demoOrg = result.org_id;
+  const landlordId = result.landlord;
+  const tenantId = result.tenant;
+  assert.ok(demoOrg && landlordId && tenantId, 'demo reset should provision the sample org and personas');
+  const demoLandlord = {
+    sub: landlordId,
+    email: 'landlord@demo.timelesscarat.example',
+    role: 'authenticated',
+    app_metadata: { demo: true, demo_persona: 'landlord' },
+  };
+  const demoTenant = {
+    sub: tenantId,
+    email: 'tenant@demo.timelesscarat.example',
+    role: 'authenticated',
+    app_metadata: { demo: true, demo_persona: 'tenant' },
+  };
+
+  const listing = await withUser(
+    demoLandlord,
+    () => sql.one('SELECT id, name FROM public.properties WHERE org_id = ? ORDER BY name LIMIT 1', [demoOrg]),
+    { orgId: demoOrg }
+  );
+  assert.ok(listing?.id, 'demo seed should include a listing');
+
+  assert.equal((await withUser(demoLandlord, () => sql.one('SELECT private.is_demo_user() AS ok'), { orgId: demoOrg })).ok, true);
+  assert.equal((await as(boss, () => sql.one('SELECT private.is_demo_user() AS ok'))).ok, false);
+
+  assert.equal(await as(demoLandlord, () => data.getPropertyById(propertyId)), null, 'demo user must not see a real org listing');
+  assert.equal(await as(boss, () => data.getPropertyById(listing.id)), null, 'real admin must not see a sample listing');
+  assert.equal(await as(null, () => data.getPropertyById(listing.id)), null, 'anonymous visitors must not see sample listings');
+  assert.ok(await withUser(demoLandlord, () => data.getPropertyById(listing.id), { orgId: demoOrg }), 'demo landlord should see the sample listing');
+
+  const anonPage = await as(null, () => data.getProperties({}));
+  const realListings = (await direct.query(
+    `SELECT count(*)::int AS n FROM public.properties p JOIN public.organizations o ON o.id = p.org_id
+      WHERE p.listing_status = 'published' AND NOT o.is_sample`
+  )).rows[0].n;
+  assert.equal(anonPage.total, realListings, 'anonymous marketplace must hide sample listings');
+  const demoPage = await withUser(demoLandlord, () => data.getProperties({}), { orgId: demoOrg });
+  assert.ok(demoPage.total >= 1, 'demo landlord should see sample listings');
+  assert.ok(demoPage.properties.every((item) => /Hortense|Tower Grove|Cherokee/i.test(item.name)));
+
+  const tenants = await withUser(demoLandlord, () => sql.query('SELECT * FROM public.tenants'), { orgId: demoOrg });
+  assert.ok(tenants.length >= 1, 'demo landlord should see demo tenants');
+  const strangerTenants = await as(stranger, () => sql.query('SELECT * FROM public.tenants WHERE org_id = ?', [demoOrg]));
+  assert.equal(strangerTenants.length, 0, 'a real-org user must not see demo tenants');
+  const demoSeesRealTenants = await withUser(demoTenant, () => sql.query('SELECT * FROM public.tenants WHERE org_id = ?', [orgA]), { orgId: orgA });
+  assert.equal(demoSeesRealTenants.length, 0, 'a demo tenant must not see real-org tenants');
+
+  await assert.rejects(
+    () => direct.query("INSERT INTO public.memberships (org_id, user_id, role) VALUES ($1, $2, 'landlord')", [orgA, landlordId]),
+    /sample organization|Demo accounts/i
+  );
+  await assert.rejects(
+    () => direct.query("INSERT INTO public.memberships (org_id, user_id, role) VALUES ($1, $2, 'landlord')", [demoOrg, boss.sub]),
+    /Only demo accounts/i
+  );
+
+  const again = await direct.query('SELECT public.reset_demo_data() AS result');
+  assert.equal(again.rows[0].result.ok, true);
 });
 
 await direct.end();

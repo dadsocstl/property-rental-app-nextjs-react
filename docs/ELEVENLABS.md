@@ -29,3 +29,12 @@ URLs / conversation tokens).
 CSP: `connect-src` allows `https://*.elevenlabs.io` and `wss://*.elevenlabs.io` (LiveKit at
 `livekit.rtc.elevenlabs.io`), `script-src` allows `blob:` for the SDK's audio worklets, `media-src` allows
 `blob:`/`data:`; `Permissions-Policy: microphone=(self)`.
+
+## AI workflows (tools, knowledge base, post-call)
+See `docs/AI_WORKFLOWS.md`. After the first deploy, also run
+`ELEVENLABS_API_KEY=... ELEVENLABS_AGENT_ID=agent_0501m8nffy4pec6bfr2rwapgmchb APP_URL=https://<domain> node scripts/setup-elevenlabs-workflows.mjs`.
+It adds the workflow tools (`triage_maintenance`, `still_broken`, `lease_question`, `prescreen`, `tour_slots`,
+`book_tour`), uploads the general FAQ (`docs/assistant-kb/general-faq.md`) to the knowledge base, adds data
+collection and the `issue_resolved` evaluation, appends workflow rules to the prompt, and creates the HMAC
+post-call webhook (`/api/webhooks/elevenlabs`) as this agent's override. Store the printed secret as
+`ELEVENLABS_WEBHOOK_SECRET`. Per-tenant lease content is never put in the shared knowledge base.

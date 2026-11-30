@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { handleRouteError, jsonError } from '@/lib/payment-input';
 import { getPlaid, linkCustomization, plaidErrorMessage } from '@/lib/plaid';
 import { rateLimit, requireCaller } from '@/lib/server/route-guard';
+import { livePlaidBlockedForDemo } from '@/lib/server/demo';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,8 @@ export async function POST(request) {
   if (!plaid) return jsonError('Identity verification is not configured', 503);
   const { caller, response } = await requireCaller(request, { admin: true });
   if (response) return response;
+  const blocked = livePlaidBlockedForDemo(caller);
+  if (blocked) return blocked;
   const limited = await rateLimit(`plaid-link:${caller.key}`, { max: 20, windowSeconds: 600 });
   if (limited) return limited;
 

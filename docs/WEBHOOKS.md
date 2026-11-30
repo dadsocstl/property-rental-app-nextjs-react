@@ -27,3 +27,14 @@ rejects events older than 5 minutes, and writes in-app `notifications` (idempote
 Until both Vault secrets exist the triggers do nothing, so writes are never blocked or slowed by a missing URL.
 Rotating: `select vault.update_secret(id, '<new>') from vault.secrets where name = 'app_webhook_secret';`
 then update the env var.
+
+## AI workflows
+The receiver also starts workflows (`lib/workflows/dispatch.js`): `work_orders` INSERT → `maintenance_triage`,
+`payments` INSERT → `payment_received`, after responding (`after()`), with idempotency keys so retries are
+harmless. The same Vault secrets sign the 5-minute automation tick from pg_cron
+(`private.automation_tick()` → `POST /api/automation/cron`, body `{"type":"TICK"}`, same `X-Webhook-Signature`).
+Vercel Cron (`vercel.json`, 15:00 UTC) calls `GET /api/automation/cron` with `Authorization: Bearer
+$CRON_SECRET` as a backup; the daily rent run still starts only once per organization per local day, after 9 AM.
+
+Other signed webhooks: `/api/webhooks/elevenlabs` (ElevenLabs post-call, `ElevenLabs-Signature`) and
+`/api/webhooks/twilio` (inbound SMS, `X-Twilio-Signature`). See `docs/AI_WORKFLOWS.md`.

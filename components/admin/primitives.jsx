@@ -82,9 +82,41 @@ const STATUS_TONES = {
   verified: 'ok',
   mismatch: 'danger',
   unverified: 'quiet',
+  // Escrow / milestone payments
+  submitted: 'warn',
+  disputed: 'danger',
+  released: 'ok',
+  on_hold: 'warn',
+  proposed: 'warn',
+  superseded: 'quiet',
+  invited: 'info',
+  inactive: 'quiet',
+  received: 'ok',
+  requested: 'info',
+  missing: 'danger',
+  resolved: 'ok',
+  conditional: 'info',
+  unconditional: 'ok',
+  funded: 'info',
+  held: 'info',
+  retained: 'warn',
+  retainage_released: 'ok',
+  refunded: 'quiet',
+  reversed: 'danger',
+  // Applications / reviews
+  draft: 'quiet',
+  pending: 'info',
+  published: 'ok',
+  rejected: 'quiet',
+  removed: 'quiet',
+  expired: 'danger',
+  failed: 'danger',
+  review: 'warn',
+  not_started: 'quiet',
+  upheld: 'ok',
 };
 
-export function StatusBadge({ status, className }) {
+export function StatusBadge({ status, className, label }) {
   const tone = TONES[STATUS_TONES[status] ?? 'quiet'];
   return (
     <span
@@ -94,7 +126,7 @@ export function StatusBadge({ status, className }) {
         className
       )}
     >
-      {humanize(status)}
+      {label ?? humanize(status)}
     </span>
   );
 }

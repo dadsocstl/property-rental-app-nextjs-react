@@ -8,6 +8,189 @@ secret rotation, incident or deploy-affecting change.
 
 ## Change log
 
+### 2026-11-30: AI workflows inside the app (ElevenLabs + durable engine)
+
+Branch `ai-workflows` (local, not pushed). Entry written 2026-11-30 00:50 America/Chicago. Details:
+`docs/AI_WORKFLOWS.md`.
+
+**What changed.** Migration `20261130064914_ai_workflows.sql`: pgvector, NOLOGIN service role
+`workflow_engine` (no BYPASSRLS), 12 RLS-forced tables (`workflow_runs`, `workflow_steps`, `ai_runs`,
+`human_review_queue`, `communications`, `contact_consents`, `automation_settings`, `screening_criteria`,
+`prescreens`, `showings`, `asset_warranties`, `document_chunks`), `vendors.on_call`, private
+`maintenance-photos` bucket, `match_document_chunks()` RPC, pg_cron `automation-tick` (*/5) and
+`purge-automation-expired` (daily). `private.stamp_org_id` now also lets `workflow_engine` supply `org_id`.
+App: `lib/ai/*` (provider-agnostic JSON calls, schema validation, life-safety override), `lib/workflows/*`
+(engine + maintenance triage, rent reminders with landlord approval, payment handling, Fair Housing-safe
+prescreen and tours, lease Q&A, post-call, SMS), new routes under `/api/automation/*` and
+`/api/webhooks/{elevenlabs,twilio}`, Admin → Automation page, `/prescreen`, photo upload on work tickets,
+contact preferences on My rent, `vercel.json` crons, `scripts/setup-elevenlabs-workflows.mjs`.
+Dependency added: `unpdf` (PDF text extraction).
+
+**Env vars added** (all optional; `lib/env.mjs`, `.env.example`): `AI_PROVIDER`, `AI_API_KEY`, `AI_BASE_URL`,
+`AI_MODEL`, `AI_VISION_MODEL`, `AI_EMBEDDING_*`, `AI_PRICE_*_PER_MTOK`, `AI_TIMEOUT_MS`, `CRON_SECRET`,
+`RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`,
+`TWILIO_FROM_NUMBER`, `TWILIO_MESSAGING_SERVICE_SID`, `TWILIO_WEBHOOK_URL`, `TEAMS_WEBHOOK_URL`,
+`ELEVENLABS_WEBHOOK_SECRET`, `ELEVENLABS_OUTBOUND_ENABLED`, `ELEVENLABS_PHONE_NUMBER_ID`,
+`ELEVENLABS_ALERT_AGENT_ID`.
+
+**Database.** Applied to the live project via the Supabase connector at 2026-11-30 00:49 America/Chicago
+(recorded version `20261130064914 ai_workflows`), after a local replay of the full live migration set in live
+order; security advisors show no new findings. pg_cron jobs are scheduled; the tick does nothing until the
+Vault webhook secrets exist.
+
+**Owner steps.** Set the env vars; Vault webhook secrets (`docs/WEBHOOKS.md`) also enable
+the automation tick; point Twilio's messaging webhook at `/api/webhooks/twilio`; run the ElevenLabs setup
+script after deploy and store the printed webhook secret; fill in Admin → Automation settings.
+
+**Tests.** `npm run test:unit` (47 checks) and `supabase/tests/run.sh` (34 RLS, 10 escrow, 3 sample-data, 11
+property-data and 20 AI workflow RLS / engine checks, after merging `production-readiness-dashboards`) pass locally; `npm run lint` and `npm run build` clean.
+### 2026-11-29 (night, America/Chicago): "Database is not connected" fix, sample data, contractor escrow
+
+**Root cause.** The Vercel deployment has no `DATABASE_URL` (and probably no `NEXT_PUBLIC_SUPABASE_*`). Server Actions returned "The database is not connected yet." and the dashboards showed an error. **Fix:** a production build without `DATABASE_URL` now falls back to the in-browser sample data set (`SAMPLE_FALLBACK` in `lib/dev.js`) with a banner saying so. `NEXT_PUBLIC_DEMO_DATA=false` turns the fallback off and shows a friendly "database not connected" notice. `lib/env.mjs` warns at build time when production has no `DATABASE_URL`. A gitignored `.env.local` holds the Supabase URL and publishable key for local runs.
+
+**Sample data (live).** `supabase/migrations/20261129150000_sample_data.sql` adds `private.seed_sample_data(passwords jsonb)` and `private.purge_sample_data()` (service_role only; `supabase/seed.sql` calls the seed). The seed creates the organization "Timeless Carat Properties (Sample)": properties at 100 / 200 Sample St, St. Louis, MO; tenants named Sample Tenant A/B/C; leases, three months of rent, tickets, applications, a message, contractors; and three escrow projects. Demo logins are `sample.*@example.com`, flagged `app_metadata.demo`, and seeded with bcrypt hashes only. Plain passwords are kept outside git. The purge is the only path that can delete ledger rows, and only for `is_sample` organizations. `20261130104000_reconcile_sample_flags.sql` makes `is_sample` the one sample flag; property-data's `is_demo` is still honored.
+
+**Contractor escrow.** See `docs/ESCROW.md`. Migration `20261129140000_contractor_escrow.sql` adds contractors, subcontractors and inspectors; projects and members; milestones with retainage, splits, submissions and evidence; change orders; conditional/unconditional lien waivers; disputes with message threads; and an append-only double-entry ledger. The flow is fund → submit → approve / send back / dispute (a dispute pauses release) → release with pass-through splits, then retainage at final completion. Stripe Connect Express uses separate charges and transfers with `transfer_group = escrow_project_<id>`. All amounts are computed on the server, and transfers and webhooks are idempotent. **Code only:** the connected Stripe account is live, so nothing was created in Stripe. Money movement stays off until `ESCROW_STRIPE_ENABLED=true`. UI: `/admin/escrow` (overview, project detail, contractors) and `/contractor` (portal). Demo database schema v13 seeds the same projects.
+
+**Merges.** document-library: evidence and lien waivers are `documents` rows; FKs were added on `documents.project_id` / `milestone_id`; `private.my_project_ids()` was replaced with the real membership; contractor, subcontractor and inspector roles were reconciled. A missing `await` in `lib/core/documents.js` (unhandled RLS rejection) is fixed. property-data (2d2d5d0): demo schema step renumbered to v14; its sign-in demo profiles were dropped in favor of demo-mode's; nav has both Documents and Renewals; `private.stamp_org_id()` is not touched; the migrations end with the SECURITY INVOKER renewal protection (`20261130103000_property_data_protect_invoker_reapply.sql`).
+
+**Security fix found by the new tests.** Escrow contract files (invoices, lien waivers, evidence photos) carry the project's `property_id`, so the library's tenant rule showed them to that property's tenants. `20261129150100_escrow_documents_tenant_scope.sql` hides project and milestone files from tenants unless they are explicitly shared (applied live).
+
+demo-mode (1b73534): `/api/demo/login` persona cards (Morgan Hale, Jordan Reyes, Casey Nguyen) are the single demo sign-in. `vercel.json` has two crons: `/api/cron/demo-reset` at 09:00 UTC and `/api/cron/lease-renewals` at 15:00 UTC (both need `CRON_SECRET`). Its document-library patch keeps escrow's `my_project_ids()` (setof bigint) and the `inspector` role.
+
+**Applied to bfcnupmdawndkbarqvhq:** `contractor_escrow`, `sample_data`, `escrow_documents_tenant_scope`, `reconcile_sample_flags`.
+
+**Tests:** `supabase/tests/run.sh` runs 33 RLS, 10 escrow, 3 sample-data and 11 property-data checks, all passing. The demo-mode browser smoke test (`/workspace/pr-smoke/escrow.mjs`) also passes.
+
+**Known issues / owner.**
+- *Escrow licensing:* holding funds for later release can require escrow or money-transmitter licenses. Use a licensed partner, or Stripe-held funds after legal review, before enabling real money (footnote in the UI).
+- *Vercel:* set `DATABASE_URL` (Supabase session pooler) and `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` on the `property-rental` project, then redeploy.
+- *Stripe Connect:* enable Express, add the platform and Connect webhook endpoints, and set `STRIPE_CONNECT_WEBHOOK_SECRET`.
+- *Leaked password protection* is off in Supabase Auth (advisor warning).
+
+### 2026-11-30: Property market data, lease renewal alerts, and demo profiles
+
+Branch `property-data`. Additive work; does not edit the main `production-readiness-dashboards` clone.
+
+**Third-party property data (server-only, `lib/property-data/`).** When a landlord adds (or looks up) a unit, the app standardizes the address with the USPS Addresses API v3 and calls RentCast `/properties` and `/avm/rent/long-term`. Beds, baths, square footage and tax data are autofilled and a rent estimate with comps is shown. Full JSON payloads are cached in `public.property_data_cache` (org-scoped, forced RLS) and in `private.property_data_shared_cache` so the same property is never billed twice. An explicit refresh is used when the landlord requests it or when the lease-renewal job finds a cache row past its TTL. HUD User FMR and income limits (by ZIP, via the HUD USPS crosswalk, Small Area FMR when present) appear on property and rent-setting screens. Walk, Transit and Bike scores are cached and shown on public listing cards and pages with required Walk Score logo and help/ws_link attribution. Each client degrades to "not configured" when its key is missing; the app never invents live figures.
+
+**Environment (server-only):** `RENTCAST_API_KEY`, `HUD_USER_TOKEN` (optional alias `HUD_API_TOKEN`), `WALKSCORE_API_KEY`, `USPS_CLIENT_ID`, `USPS_CLIENT_SECRET`, optional monthly caps (`RENTCAST_MONTHLY_LIMIT` default 40, `HUD_MONTHLY_LIMIT` default 500, `WALKSCORE_MONTHLY_LIMIT` and `USPS_MONTHLY_LIMIT` default 200), and `CRON_SECRET`. Listed in `.env.example` and `lib/env.mjs`.
+
+**Lease renewals (in-app, no n8n).** Vercel cron `0 15 * * *` (9:00 AM America/Chicago) hits `/api/cron/lease-renewals`, finds leases ending within 90 days, compares current rent to the cached RentCast estimate and HUD FMR, and writes a `lease_renewal_alerts` row for the landlord to approve or dismiss at `/admin/renewals`. Approving records the decision; the current lease rent is left unchanged. The job lives in `lib/workflows/lease-renewal.js` so it can register with a later in-app workflow runner without a second scheduler.
+
+**Demo mode.** (Merged: the sign-in dialog's Demo Landlord / Demo Tenant profiles from this branch were dropped in favor of demo-mode's server-minted `/api/demo/login` cards.) Lookups use clearly labeled sample payloads (`is_sample`); sample rows cannot be stored for a non-demo organization. No API keys are required to walk through the product.
+
+**Database (applied on project `bfcnupmdawndkbarqvhq`).** Local files and apply names:
+- `20261130100000_property_data.sql` → `property_data`
+- `20261130101000_property_data_org_is_demo.sql` → `property_data_org_is_demo` (public listing policy uses `private.org_is_demo()` so anonymous visitors are not granted `SELECT` on `organizations`)
+- `20261130102000_property_data_protect_invoker.sql` → `property_data_protect_invoker` (`protect_renewal_alert_fields` is `SECURITY INVOKER` so landlords cannot edit suggested-rent figures; a `SECURITY DEFINER` version never saw `current_user` as `authenticated`)
+- `20261130103000_property_data_protect_invoker_reapply.sql` → `property_data_protect_invoker_reapply` (a concurrent `property_data_renewal_protect_role` migration was applied on the live project after `property_data_protect_invoker` and restored the DEFINER body; this reapplies the invoker function. That interim file is not in this branch.)
+
+Tables: `property_data_cache`, `lease_renewal_alerts`, `private.property_data_shared_cache`, `private.property_data_usage`, `organizations.is_demo`. Forced RLS, `(select auth.uid())` / private helpers, dedicated org-stamp (does not replace `private.stamp_org_id()`, so it can merge with other in-flight branches), append-only audit triggers, monthly call caps.
+
+**Tests (2026-11-30, America/Chicago).** `npm run lint` passed. `npm run build` passed (33 app routes, including `/admin/renewals` and `/api/cron/lease-renewals`). `PGHOST=/tmp PGPORT=54329 PGUSER=postgres supabase/tests/run.sh`: 29 RLS, 9 escrow, and 11 property-data checks passed.
+
+
+### 2026-11-30 (early morning, America/Chicago): Live demo mode
+
+Branch `demo-mode`, starting from `production-readiness-dashboards` (escrow checkpoint `1b8a8d5`) and merging `document-library` (`eee0e29`). Not pushed.
+
+**Login.** When `NEXT_PUBLIC_DEMO_LOGIN_ENABLED=true` (alias: `NEXT_PUBLIC_DEMO_MODE=true`), the sign-in dialog shows **Try the demo** cards for Demo Landlord (Morgan Hale), Demo Tenant (Jordan Reyes) and Demo Contractor (Casey Nguyen). One click posts `{ persona }` to `/api/demo/login`. The server signs the visitor in as that real Supabase Auth user with a password held in Vault (`demo_user_password`, optional override `DEMO_LOGIN_PASSWORD` or `DEMO_USER_PASSWORD`). Credentials are never sent to the browser. The route is rate-limited (20 requests / 10 minutes).
+
+**Banner.** A signed-in demo user sees a persistent **Demo mode** banner with a **Reset demo data** button. The older in-browser `NEXT_PUBLIC_DEMO_DATA` banner is unchanged.
+
+**Isolation.** Demo users are members of the one sample organization only (`organizations.is_sample`). On a fresh database the seed uses slug `timeless-carat-demo`; on project `bfcnupmdawndkbarqvhq` it reused the existing sample org `timeless-carat-sample` ("Timeless Carat Properties (Sample)"). RLS helpers `private.is_demo_user()` / `private.can_access_org()` hide sample listings from real and anonymous visitors, and hide real listings from demo users. A trigger prevents memberships from crossing that boundary. Authorization uses `app_metadata.demo` (not user-editable metadata).
+
+**Seed and reset.** `public.reset_demo_data()` (also `private.reset_demo_data()`) is security-definer, `service_role` only, pinned `search_path`. It rebuilds a coherent St. Louis sample portfolio: three listings, leases, rent charges and payments, tickets, an application, CRM lead, messages, notifications, documents and receipts. Feature hooks seed escrow (including a sample project, milestones and ledger), reviews / renter profiles, and AI workflow runs when those tables exist; applications-reviews and ai-workflows are not on this branch yet, so those hooks no-op until they land. `private.seed_demo_property_data()` writes a clearly labeled sample `property_data_cache` row when that table exists (it does on the live project). Destructive edits are allowed and are undone by a nightly Vercel cron (`GET`/`POST` `/api/cron/demo-reset`, `0 9 * * *` = 3:00 AM America/Chicago CST / 4:00 AM CDT) authorized by `CRON_SECRET` (>= 32 characters). An in-app reset button on the demo banner calls `POST /api/demo/reset`.
+
+**Payments and messaging.** Demo users never use live Stripe keys: test-mode Checkout is allowed and clearly labeled; otherwise a simulated payment is recorded. Production Plaid is refused. The demo never sends email or SMS. ElevenLabs voice and tools run as the signed-in demo user under RLS.
+
+**Migrations** (already applied to project `bfcnupmdawndkbarqvhq`; `list_migrations` confirmed `demo_mode` through `demo_mode_escrow_and_cache`, plus `document_library`, `contractor_escrow`, and `property_data*`. No further apply was needed). Demo auth users are provisioned there; the password stays in Vault as `demo_user_password`.
+- `20261130120000_demo_mode.sql` (remote `demo_mode`)
+- `20261130120100_demo_mode_identities.sql` — `auth.identities.email` is generated
+- `20261130120200_demo_mode_seed_role.sql` — cannot `set_config('role')` inside SECURITY DEFINER
+- `20261130120300_demo_mode_storage_delete.sql` — Storage forbids direct `storage.objects` deletes
+- `20261130120400_demo_mode_reuse_sample_org.sql` — reuse the existing `is_sample` org created by the escrow seed
+- `20261130120500_demo_mode_escrow_ledger.sql` — temporarily disable append-only ledger triggers while clearing sample rows
+- `20261130120600_demo_mode_payment_attempts.sql` — hosted `payment_attempts.stripe_checkout_session_id` is required
+- `20261130120700_demo_mode_escrow_and_cache.sql` — escrow seed respects lien-waiver guards; `property_data_cache` hook completed
+
+**Tests.** `PGHOST=/tmp PGPORT=54329 PGUSER=postgres TEST_DB=tcp_demo_rls_test supabase/tests/run.sh`: 34 RLS checks (including demo-org isolation) and 9 escrow checks passed. `npm run lint` is clean. `npm run build` succeeded and includes `/api/demo/login`, `/api/demo/reset`, and `/api/cron/demo-reset`.
+
+**Merge-order patches** in this worktree's `20261129130600_document_library.sql` (not re-applied remotely; hosted `document_library` already ran): do not replace escrow's `private.my_project_ids()` (`setof bigint`); compare `documents.project_id` via text; keep `inspector` in `memberships_role_check`.
+
+**Operator notes.** Set `NEXT_PUBLIC_DEMO_LOGIN_ENABLED=true` (or `NEXT_PUBLIC_DEMO_MODE=true`) and `CRON_SECRET` (and `DATABASE_URL`) on the deployment. `DEMO_LOGIN_PASSWORD` / `DEMO_USER_PASSWORD` is optional if Vault is populated. The migration generates the demo password and stores it only in Vault (server-only; rotated 2026-11-30). Do not set `NEXT_PUBLIC_DEMO_DATA=true` on the live demo: that switches the app back to the in-browser database.
+
+**Operator notes.** Set `NEXT_PUBLIC_DEMO_LOGIN_ENABLED=true` (or `NEXT_PUBLIC_DEMO_MODE=true`) and `CRON_SECRET` (and `DATABASE_URL`) on the deployment. `DEMO_LOGIN_PASSWORD` / `DEMO_USER_PASSWORD` is optional if Vault is populated. The Vault password is generated at provision time and is never committed. Do not set `NEXT_PUBLIC_DEMO_DATA=true` on the live demo: that switches the app back to the in-browser database.
+
+**How to log in.** On a deployment with the flag on, open the sign-in dialog (or the home-page Try the demo cards) and pick Demo Landlord (`landlord@demo.timelesscarat.example` → `/admin`), Demo Tenant (`tenant@demo.timelesscarat.example` → `/renter`) or Demo Contractor (`contractor@demo.timelesscarat.example` → `/contractor`). Passwords are never shown in the browser.
+
+---
+
+
+### 2026-11-29 (evening, America/Chicago): Document library
+
+Branch `document-library` (to be merged into `production-readiness-dashboards` / PR #6). Does not replace the escrow work on the other worktree.
+
+**Library.** Tenants, landlords and contractors get a Documents section (management at `/admin/documents`, renters on the My Rent page, contractors at `/contractor/documents`) to upload, browse, search, preview, version, share, soft-delete and restore PDFs, Word files (.docx) and receipt photos (JPG, PNG, HEIC), up to 25 MB. Receipts have vendor, amount, date and tax category, monthly/category/property totals, and a CSV export. Insurance certificates and other dated files that expire in the next 60 days are flagged on the management overview.
+
+**Templates tab.** Reads `/templates/manifest.json`. Users can download a branded DOCX or PDF, or start a new library document from it. Sixteen Timeless Carat templates (TCP-AP-01 and the rest: applications, lease addendum, receipts, lien waivers, notices, contractor forms, and others) ship under `public/templates/` (docx, pdf, previews). Source generators were not copied.
+
+**Schema.** Migration `20261129130600_document_library.sql`: `documents`, `document_versions`, `document_shares`. Forced RLS, audit triggers, org stamping, same-org link checks, pinned `search_path`, no PUBLIC execute. Visibility: admins and landlords see their organization's (or managed) documents; tenants see their own and those linked to their lease or unit, or shared with them; contractors and subcontractors see documents for projects they belong to, or ones shared with them. `project_id` / `milestone_id` are nullable UUIDs without foreign keys until the escrow tables exist.
+
+**Storage.** Private `documents` bucket, 25 MB limit, allowed MIME types only. Object paths are `{org_id}/{document_id}/{version}/filename`. `storage.objects` policies mirror table access. The server checks magic bytes (not just the extension), and downloads go through 60-second signed URLs. Uploads and downloads are written to `audit_log`.
+
+**Demo.** The in-browser database (schema v12) seeds clearly labeled sample documents and a tiny public sample PDF (`/samples/sample-document.pdf`). A demo contractor account (`alex@propertyrental.example`) is included. Sample rows are flagged `is_sample`.
+
+**Assistant.** Read-only tool `list_my_documents` runs as the signed-in user under RLS and returns titles, categories and expiry dates, not file contents.
+
+**Dependencies.** `mammoth` is used only in the browser to preview DOCX files as HTML.
+
+**Tests.** `supabase/tests/rls.test.mjs` adds checks that tenant A cannot see tenant B's documents, a contractor sees only project (or shared) documents, and storage paths are denied across organizations.
+
+**Operator notes.** After deploy, register the new assistant tool with `scripts/setup-elevenlabs-tools.mjs`. The migration is in the repo as `20261129130600_document_library.sql` and was applied to project `bfcnupmdawndkbarqvhq` as `document_library` (remote version `20261130061827`). Escrow merger: add FKs on `project_id`/`milestone_id`, replace `private.my_project_ids()` with the real membership table, and store milestone evidence and lien waivers as `documents` rows.
+
+
+### 2026-11-29/30: Rental applications, renter profiles and two-way reviews (branch `applications-reviews`)
+
+Owner request (2026-11-29): renters apply in the app with KYC and bank info; landlords see a renter profile generated
+from tenant data; landlords and tenants review each other, each side visible to the other role. Details:
+`docs/APPLICATIONS_AND_REVIEWS.md`.
+
+- **Migration** `20261130064648_applications_profiles_reviews.sql`: application drafts (9 steps, encrypted `details`,
+  consent + e-signature, `submitted_at`, bank summary, decision reason, adverse-action flags, `is_sample`);
+  `application_documents` (nullable `document_id` for the document library), `bank_accounts` (masked only; Plaid ids
+  and `stripe_bank_ref` are server-only columns), `renter_profiles`, `platform_moderators`, `reviews`,
+  `review_responses`, `review_disputes`, `private.review_terms`. RLS forced on all; row audit on all; 90-day draft purge
+  (pg_cron `purge-stale-application-drafts`); webhooks skip drafts and cover new reviews/disputes. Grants are revoked
+  and re-granted per function (no blanket revoke, so other migrations' grants are untouched).
+- **Plaid Auth** bank verification: new `/api/plaid/applicant/bank` (link/exchange/refresh/remove). Exchange and
+  `/auth/get` on the server; numbers never leave it; tokens sealed in Vault. IDV routes hardened: with an
+  `applicationId` the name comes from the saved draft, sessions must match the caller's `client_user_id`, and results
+  are written onto the draft by the server. No Stripe processor token (ACH autopay is not wired).
+- **UI:** `/applications` (My applications), `/applications/[id]` (wizard), `/apply` now starts a draft,
+  `/renter/profile` (settings, landlord-view preview, reviews about me with respond/dispute, review a landlord, my
+  reviews), `/admin/reviews` (review tenants, mine, about me, moderation), Applicants dialog shows answers, documents,
+  bank summary, shared profile + tenant reviews, reason category and the adverse-action notice stub. Nav links added.
+- **Demo mode:** `lib/sqlite-apps.js` (SCHEMA_VERSION 12) with `is_sample` applicants, profiles, reviews, a dispute and
+  a moderator; "Use sample verification" button in demo only.
+- **Tests:** `supabase/tests/run.sh` now runs `rls.test.mjs` (29 checks; application step updated for drafts) and
+  `apps-reviews.test.mjs` (11 checks: drafts private, server-only verification, masked bank data, cross-org profile
+  denial, tenant can't read other tenants' reviews, landlord can't read landlord reviews, non-party can't review,
+  screening, moderation, disputes, audit, no bank numbers in any response). `npm run lint` and `npm run build` pass.
+- **Merge compatibility (2026-11-30):** renumbered to `20261130130000` (after every remote migration + 2 h and after
+  the demo-mode files `20261130120x00`). `review_responses`, `review_disputes` and `bank_accounts` carry a derived
+  `org_id` (trigger `private.stamp_derived_org`) so the demo-mode reset (`private.delete_sample_org_rows`, which deletes
+  `where org_id = $1`) works; `prepare_review` trusts `is_sample` inserts (API users cannot write that column) so
+  `private.seed_demo_reviews` seeds published sample reviews. Replayed the full remote migration order plus this file
+  on a scratch database: all apply, `reset_demo_data()` runs twice cleanly and seeds 2 reviews + 1 renter profile.
+- **Applied** to `bfcnupmdawndkbarqvhq` on 2026-11-30 00:46 CST (recorded remotely as version `20261130064648`,
+  name `applications_profiles_reviews`). All 8 new tables have RLS enabled + forced; pg_cron job
+  `purge-stale-application-drafts` runs daily at 02:27 CST. Advisors: no new security warnings (only INFO
+  `rls_enabled_no_policy` on deny-all `private.review_terms`, like the other private tables; the existing leaked-password
+  WARN remains); performance shows only INFO unused indexes on the new empty tables and the project-wide
+  multiple-permissive-policies WARN pattern; no unindexed foreign keys from this migration.
+
 ### 2026-11-29 (later): Supabase, multi-tenancy, SRG hardening, payments, verification, assistant
 
 **Data layer.** Live mode now runs on Supabase Postgres (project `timeless-carat-properties`, ref
@@ -140,6 +323,8 @@ All are optional at build time. A missing key turns its feature off and is logge
 | `PLAID_ENV` | Plaid | Environment | `sandbox` (default) or `production`. Production needs Plaid approval for Auth, Identity Verification and Income. |
 | `PLAID_IDV_TEMPLATE_ID` | Plaid | Identity Verification (selfie + ID) | Optional. `idvtmp_…` from the Plaid dashboard. Without it the app uses Plaid Identity (bank-data match). |
 | `PLAID_LINK_CUSTOMIZATION` | Plaid | Branded Plaid Link | Optional. Name of a Link customization. |
+| `PLAID_AUTH_IDENTITY_MATCH` | Plaid | Bank-account owner name match on applications | Optional. `true` adds the Identity product to the bank Link (extra Plaid cost); otherwise Auth `verification_insights` is used when present. |
+| `ESIGN_IP_HASH_SALT` | This app | E-signature evidence | Server-only random string. Salts the hashed signer IP stored with application signatures. |
 | `NEXT_PUBLIC_MAPBOX_TOKEN` | Mapbox | Property detail map | Public `pk.…` token. Restrict it to your domain in the Mapbox account. |
 | `NEXT_PUBLIC_GOOGLE_GEOCODING_API_KEY` | Google Maps Platform (Geocoding API) | Turning addresses into map pins | Restrict it by HTTP referrer to your domain and to the Geocoding API only. |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase | Live mode (auth, data, photos) | `https://<ref>.supabase.co` |
@@ -153,6 +338,11 @@ All are optional at build time. A missing key turns its feature off and is logge
 | `ELEVENLABS_API_KEY` / `ELEVENLABS_AGENT_ID` | ElevenLabs | Assistant | Server-only key; agent `agent_0501m8nffy4pec6bfr2rwapgmchb`. |
 | `ASSISTANT_TOOL_SECRET` | This app | Assistant tools that read the user's data | ≥ 32 chars. |
 | `SUPABASE_WEBHOOK_SECRET` | This app / Supabase | Database webhooks | ≥ 32 chars; same value as Vault `app_webhook_secret`. |
+| `RENTCAST_API_KEY` / `RENTCAST_MONTHLY_LIMIT` | RentCast | Property facts and long-term rent estimates | Server-only. Cached responses are reused. Default monthly cap is 40. |
+| `HUD_USER_TOKEN` / `HUD_API_TOKEN` / `HUD_MONTHLY_LIMIT` | HUD User | Fair Market Rents and income limits by ZIP | Server-only Bearer token from huduser.gov. Official name is `HUD_USER_TOKEN`; `HUD_API_TOKEN` is an optional alias. Default monthly cap is 500. |
+| `WALKSCORE_API_KEY` / `WALKSCORE_MONTHLY_LIMIT` | Walk Score | Walk, transit and bike scores on listings | Server-only. Default monthly cap is 200. |
+| `USPS_CLIENT_ID` / `USPS_CLIENT_SECRET` / `USPS_MONTHLY_LIMIT` | USPS | Address standardization (Addresses API v3) | Server-only OAuth client credentials. Default monthly cap is 200. |
+| `CRON_SECRET` | This app / Vercel | Daily lease-renewal scan | ≥ 32 chars. Sent as `Authorization: Bearer` to `/api/cron/lease-renewals`. |
 | `SKIP_ENV_VALIDATION` | — | Emergency only | `1` skips the build and startup checks. |
 
 Not configured through env:
@@ -210,6 +400,20 @@ The repo's GitHub "Website" field still points at `property-rental-murex.vercel.
 (now Supabase Auth), browser-trusted payment amounts (now server-computed + Stripe webhook), unauthenticated
 Plaid/Stripe routes (now auth + rate limits), missing Terms/Privacy (drafts added), ElevenLabs key in the browser
 (now server-side, signed-in only), unused Supabase/pg dependencies (now used).
+
+**Applications, renter profiles and reviews (owner / counsel, added 2026-11-30)**
+- **FCRA / consumer reporting agency risk:** verification results, renter profiles and tenant reviews shared with
+  landlords for housing decisions may make the platform a consumer reporting agency. Get legal review, or use a
+  licensed tenant-screening provider for screening and keep this as applicant-directed sharing. The adverse action
+  notice (`lib/adverse-action.js`) is a template stub with placeholders.
+- **Plaid data use:** confirm the tenant-screening use case and required end-user disclosures with Plaid; request
+  production access for Auth, Identity Verification and Income. Plaid Auth webhooks are not handled yet (renters
+  re-check pending micro-deposits manually).
+- **Fair housing:** counsel to review screening criteria, the protected-term list (`private.review_terms`),
+  source-of-income rules, assistance-animal handling and the review policy. Tenant reviews are limited to landlords
+  with a relationship to the renter (narrower than "any landlord"); widen only deliberately.
+- **Document library merge:** add the FK `application_documents.document_id → documents(id)` and a documents policy
+  that lets applicants (not org members) upload to their own application.
 
 **Before a public launch (owner)**
 1. **Legal review** of `/terms` and `/privacy`; fill in the placeholders (legal entity, address, contact, governing

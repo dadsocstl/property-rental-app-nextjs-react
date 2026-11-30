@@ -4,6 +4,7 @@ import SignInDialog from '@/components/SignInDialog';
 import { refreshDb, useSessionUser } from '@/hooks/use-data';
 import * as auth from '@/lib/auth-client';
 import * as data from '@/lib/data';
+import { isDemoAccount } from '@/lib/demo';
 import { DEFAULT_DEV_ACCOUNT, DEMO_DATA, DEV_BYPASS, devSignedOut, setDevSignedOut } from '@/lib/dev';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -85,9 +86,33 @@ export function SessionProvider({ children }) {
     await refreshDb();
   }, []);
 
+  const signInDemo = useCallback(
+    async (persona) => {
+      const res = await fetch('/api/demo/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ persona }),
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(payload.error || 'Could not start the demo');
+      await refreshDb();
+      setIsSignInOpen(false);
+      const next = payload.redirect || nextPath || '/';
+      setNextPath(null);
+      if (next && String(next).startsWith('/') && !String(next).startsWith('//')) {
+        window.location.assign(next);
+      }
+      return { signedIn: true };
+    },
+    [nextPath]
+  );
+
   const updateProfile = useCallback(
     async (fields) => {
       if (!user) throw new Error('You must be signed in to do that');
+      if (isDemoAccount(user) && fields.email && String(fields.email).trim().toLowerCase() !== user.email) {
+        throw new Error('Demo accounts cannot change their email. The demo is reset nightly.');
+      }
       await data.updateProfile(user.id, fields);
       const nextEmail = String(fields.email ?? '').trim().toLowerCase();
       if (LIVE_AUTH && nextEmail && nextEmail !== user.email) {
@@ -121,16 +146,17 @@ export function SessionProvider({ children }) {
       isLiveAuth: LIVE_AUTH,
       openSignIn: () => setIsSignInOpen(true),
       signIn,
+      signInDemo,
       signOut,
       updateProfile,
     }),
-    [user, status, error, signIn, signOut, updateProfile]
+    [user, status, error, signIn, signInDemo, signOut, updateProfile]
   );
 
   return (
     <SessionContext.Provider value={value}>
       {children}
-      <SignInDialog open={isSignInOpen} onOpenChange={setIsSignInOpen} onSubmit={signIn} live={LIVE_AUTH} />
+      <SignInDialog open={isSignInOpen} onOpenChange={setIsSignInOpen} onSubmit={signIn} onDemo={signInDemo} live={LIVE_AUTH} />
     </SessionContext.Provider>
   );
 }

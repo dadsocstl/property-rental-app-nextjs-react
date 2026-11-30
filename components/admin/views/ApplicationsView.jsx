@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAdminAction, useApplications, useUnits } from '@/hooks/use-admin';
 import * as admin from '@/lib/admin';
+import { STATUS_LABELS } from '@/lib/applications';
 import { Plus, UserCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -80,6 +81,7 @@ function ApplicationRow({ app, onReview }) {
     <tr className='hover:bg-secondary/20'>
       <Td className='font-medium'>
         {app.first_name} {app.last_name}
+        {(app.is_sample === true || app.is_sample === 1) && <span className='ml-1 text-xs font-normal text-muted-foreground'>(sample)</span>}
         <span className='block text-xs font-normal text-muted-foreground'>{app.email ?? app.phone ?? 'No contact'}</span>
       </Td>
       <Td className='text-muted-foreground'>{app.property_name ? `${app.property_name} · ${app.unit_name}` : 'Any'}</Td>
@@ -110,7 +112,7 @@ function ApplicationRow({ app, onReview }) {
         >
           {admin.APPLICATION_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {humanize(s)}
+              {STATUS_LABELS[s] ?? humanize(s)}
             </option>
           ))}
         </Select>

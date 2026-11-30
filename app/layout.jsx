@@ -46,8 +46,8 @@ const MainLayout = ({ children }) => {
         >
           Skip to content
         </a>
-        <DemoBanner />
         <AuthProvider>
+          <DemoBanner />
           <Navbar />
           <main id='main-content' className='flex-1'>
             {children}

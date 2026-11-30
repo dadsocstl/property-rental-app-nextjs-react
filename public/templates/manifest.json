@@ -1,0 +1,410 @@
+{
+  "name": "Timeless Carat Properties Document Library templates",
+  "version": "v1.0",
+  "generated": "2026-11-29",
+  "base_path": "timeless-carat-templates/",
+  "categories": [
+    "lease",
+    "application",
+    "receipt",
+    "invoice",
+    "lien_waiver",
+    "insurance_COI",
+    "W-9",
+    "permit",
+    "inspection",
+    "contract",
+    "change_order",
+    "notice",
+    "other"
+  ],
+  "brand": {
+    "colors": {
+      "navy": "#0B1F35",
+      "petrol": "#033A56",
+      "ocean": "#00537A",
+      "saffron": "#F5A100",
+      "amber": "#FFB640",
+      "foreground": "#F1F5F8",
+      "muted_foreground": "#AAC1CF",
+      "border": "#1D4D63",
+      "destructive": "#E03E3E",
+      "print_field_fill": "#F1F5F8",
+      "print_field_line": "#D5E0E7",
+      "print_note_fill": "#FFF3DC",
+      "print_warning_fill": "#FCE8E8"
+    },
+    "fonts": {
+      "heading": "Space Grotesk",
+      "body": "Inter",
+      "pdf_form_field_values": "Helvetica"
+    },
+    "logo": "public/images/brand/logo-lockup-dark.png"
+  },
+  "legal_footer": "Template only, not legal advice. Have an attorney review for your state before use.",
+  "templates": [
+    {
+      "id": "TCP-AP-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Rental Application",
+      "description": "One application per adult applicant unless the landlord instructs otherwise.",
+      "category": "application",
+      "roles": [
+        "landlord",
+        "tenant"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-AP-01_rental-application.docx",
+        "pdf": "pdf/TCP-AP-01_rental-application.pdf",
+        "preview": "previews/TCP-AP-01_rental-application.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 76,
+      "pdf_pages": 3,
+      "docx_form_controls": 76
+    },
+    {
+      "id": "TCP-LS-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Lease Addendum",
+      "description": "Pets, parking, utilities and other terms. Check each section that applies.",
+      "category": "lease",
+      "roles": [
+        "landlord",
+        "tenant"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-LS-01_lease-addendum.docx",
+        "pdf": "pdf/TCP-LS-01_lease-addendum.pdf",
+        "preview": "previews/TCP-LS-01_lease-addendum.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 63,
+      "pdf_pages": 2,
+      "docx_form_controls": 63
+    },
+    {
+      "id": "TCP-IN-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Move-In / Move-Out Inspection Checklist",
+      "description": "Room-by-room condition record with photo references and signatures.",
+      "category": "inspection",
+      "roles": [
+        "landlord",
+        "tenant"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-IN-01_move-in-move-out-inspection.docx",
+        "pdf": "pdf/TCP-IN-01_move-in-move-out-inspection.pdf",
+        "preview": "previews/TCP-IN-01_move-in-move-out-inspection.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 302,
+      "pdf_pages": 5,
+      "docx_form_controls": 302
+    },
+    {
+      "id": "TCP-WO-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Maintenance Request / Work Order",
+      "description": "Part 1 is completed by the tenant. Part 2 is completed by management and the assigned contractor.",
+      "category": "other",
+      "roles": [
+        "tenant",
+        "landlord",
+        "contractor"
+      ],
+      "legal_review_required": false,
+      "files": {
+        "docx": "docx/TCP-WO-01_maintenance-request-work-order.docx",
+        "pdf": "pdf/TCP-WO-01_maintenance-request-work-order.pdf",
+        "preview": "previews/TCP-WO-01_maintenance-request-work-order.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 71,
+      "pdf_pages": 2,
+      "docx_form_controls": 71
+    },
+    {
+      "id": "TCP-NT-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Notice to Tenant",
+      "description": "Select one notice type and complete only the matching section.",
+      "category": "notice",
+      "roles": [
+        "landlord",
+        "tenant"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-NT-01_notice-to-tenant.docx",
+        "pdf": "pdf/TCP-NT-01_notice-to-tenant.pdf",
+        "preview": "previews/TCP-NT-01_notice-to-tenant.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 53,
+      "pdf_pages": 2,
+      "docx_form_controls": 53
+    },
+    {
+      "id": "TCP-RC-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Rent Payment Receipt",
+      "description": "Issued by the landlord or manager to acknowledge payment received.",
+      "category": "receipt",
+      "roles": [
+        "landlord",
+        "tenant"
+      ],
+      "legal_review_required": false,
+      "files": {
+        "docx": "docx/TCP-RC-01_rent-payment-receipt.docx",
+        "pdf": "pdf/TCP-RC-01_rent-payment-receipt.pdf",
+        "preview": "previews/TCP-RC-01_rent-payment-receipt.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 27,
+      "pdf_pages": 1,
+      "docx_form_controls": 27
+    },
+    {
+      "id": "TCP-RC-02",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Expense Receipt / Reimbursement Form",
+      "description": "Attach original receipts for every line. Pre-approval may be required for some expenses.",
+      "category": "receipt",
+      "roles": [
+        "landlord",
+        "tenant",
+        "contractor",
+        "subcontractor"
+      ],
+      "legal_review_required": false,
+      "files": {
+        "docx": "docx/TCP-RC-02_expense-reimbursement.docx",
+        "pdf": "pdf/TCP-RC-02_expense-reimbursement.pdf",
+        "preview": "previews/TCP-RC-02_expense-reimbursement.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 81,
+      "pdf_pages": 2,
+      "docx_form_controls": 81
+    },
+    {
+      "id": "TCP-CT-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Contractor Scope of Work and Agreement Summary",
+      "description": "Summary of key terms. If a separate signed contract exists, that contract controls.",
+      "category": "contract",
+      "roles": [
+        "landlord",
+        "contractor"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-CT-01_contractor-scope-of-work.docx",
+        "pdf": "pdf/TCP-CT-01_contractor-scope-of-work.pdf",
+        "preview": "previews/TCP-CT-01_contractor-scope-of-work.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 72,
+      "pdf_pages": 2,
+      "docx_form_controls": 72
+    },
+    {
+      "id": "TCP-CO-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Change Order",
+      "description": "Do not begin changed work until this change order is signed by both parties.",
+      "category": "change_order",
+      "roles": [
+        "landlord",
+        "contractor",
+        "subcontractor"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-CO-01_change-order.docx",
+        "pdf": "pdf/TCP-CO-01_change-order.pdf",
+        "preview": "previews/TCP-CO-01_change-order.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 60,
+      "pdf_pages": 2,
+      "docx_form_controls": 60
+    },
+    {
+      "id": "TCP-MS-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Milestone Completion and Payment Release Request",
+      "description": "Submitted by the contractor. Reviewed by the inspector and approved by the landlord.",
+      "category": "invoice",
+      "roles": [
+        "contractor",
+        "subcontractor",
+        "landlord"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-MS-01_milestone-payment-release.docx",
+        "pdf": "pdf/TCP-MS-01_milestone-payment-release.pdf",
+        "preview": "previews/TCP-MS-01_milestone-payment-release.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 48,
+      "pdf_pages": 2,
+      "docx_form_controls": 48
+    },
+    {
+      "id": "TCP-LW-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Conditional Lien Waiver on Progress Payment",
+      "description": "Conditional on receipt of payment. Progress payment.",
+      "category": "lien_waiver",
+      "roles": [
+        "landlord",
+        "contractor",
+        "subcontractor"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-LW-01_conditional-lien-waiver-progress.docx",
+        "pdf": "pdf/TCP-LW-01_conditional-lien-waiver-progress.pdf",
+        "preview": "previews/TCP-LW-01_conditional-lien-waiver-progress.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 22,
+      "pdf_pages": 2,
+      "docx_form_controls": 22
+    },
+    {
+      "id": "TCP-LW-02",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Unconditional Lien Waiver on Progress Payment",
+      "description": "Sign only after payment has been received and cleared. Progress payment.",
+      "category": "lien_waiver",
+      "roles": [
+        "landlord",
+        "contractor",
+        "subcontractor"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-LW-02_unconditional-lien-waiver-progress.docx",
+        "pdf": "pdf/TCP-LW-02_unconditional-lien-waiver-progress.pdf",
+        "preview": "previews/TCP-LW-02_unconditional-lien-waiver-progress.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 21,
+      "pdf_pages": 2,
+      "docx_form_controls": 21
+    },
+    {
+      "id": "TCP-LW-03",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Conditional Lien Waiver on Final Payment",
+      "description": "Conditional on receipt of payment. Final payment.",
+      "category": "lien_waiver",
+      "roles": [
+        "landlord",
+        "contractor",
+        "subcontractor"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-LW-03_conditional-lien-waiver-final.docx",
+        "pdf": "pdf/TCP-LW-03_conditional-lien-waiver-final.pdf",
+        "preview": "previews/TCP-LW-03_conditional-lien-waiver-final.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 21,
+      "pdf_pages": 2,
+      "docx_form_controls": 21
+    },
+    {
+      "id": "TCP-LW-04",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Unconditional Lien Waiver on Final Payment",
+      "description": "Sign only after payment has been received and cleared. Final payment.",
+      "category": "lien_waiver",
+      "roles": [
+        "landlord",
+        "contractor",
+        "subcontractor"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-LW-04_unconditional-lien-waiver-final.docx",
+        "pdf": "pdf/TCP-LW-04_unconditional-lien-waiver-final.pdf",
+        "preview": "previews/TCP-LW-04_unconditional-lien-waiver-final.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 20,
+      "pdf_pages": 2,
+      "docx_form_controls": 20
+    },
+    {
+      "id": "TCP-SB-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Subcontractor Onboarding Checklist",
+      "description": "Collect and verify these items before scheduling work. Keep the W-9 and tax ID in a secure file.",
+      "category": "other",
+      "roles": [
+        "contractor",
+        "subcontractor",
+        "landlord"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-SB-01_subcontractor-onboarding-checklist.docx",
+        "pdf": "pdf/TCP-SB-01_subcontractor-onboarding-checklist.pdf",
+        "preview": "previews/TCP-SB-01_subcontractor-onboarding-checklist.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 91,
+      "pdf_pages": 2,
+      "docx_form_controls": 91
+    },
+    {
+      "id": "TCP-CI-01",
+      "version": "v1.0",
+      "date": "2026-11-29",
+      "title": "Certificate of Insurance Request",
+      "description": "Letter requesting a current certificate of insurance before work begins.",
+      "category": "insurance_COI",
+      "roles": [
+        "landlord",
+        "contractor",
+        "subcontractor"
+      ],
+      "legal_review_required": true,
+      "files": {
+        "docx": "docx/TCP-CI-01_coi-request-letter.docx",
+        "pdf": "pdf/TCP-CI-01_coi-request-letter.pdf",
+        "preview": "previews/TCP-CI-01_coi-request-letter.png"
+      },
+      "pdf_fillable": true,
+      "pdf_field_count": 31,
+      "pdf_pages": 2,
+      "docx_form_controls": 31
+    }
+  ]
+}

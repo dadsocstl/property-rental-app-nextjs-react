@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
 import { jsonError } from '@/lib/payment-input';
 import { getPlaid, plaidErrorCode, plaidErrorMessage } from '@/lib/plaid';
+import { attachIdentity, attachIncome, ownDraft, validApplicationId } from '@/lib/server/application-verification';
 import { keepOrRemoveItem, latestApplicantCheck, saveApplicantCheck } from '@/lib/server/plaid-items';
 import { rateLimit, requireCaller } from '@/lib/server/route-guard';
+import { livePlaidBlockedForDemo } from '@/lib/server/demo';
 import { compareIdentity, summarizeBankIncome, summarizeIdv } from '@/lib/verification';
 
 export const dynamic = 'force-dynamic';
@@ -26,7 +28,10 @@ async function readIdv(plaid, applicantId, applicant) {
     template_id: process.env.PLAID_IDV_TEMPLATE_ID,
     client_user_id: userId,
   });
-  const latest = [...data.identity_verifications].sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+  // Only sessions for this applicant's own client_user_id and this template count.
+  const latest = [...data.identity_verifications]
+    .filter((idv) => idv.client_user_id === userId && (!idv.template?.id || idv.template.id === process.env.PLAID_IDV_TEMPLATE_ID))
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
   if (!latest) return { method: 'plaid_idv', status: 'pending' };
   return summarizeIdv(latest, applicant);
 }
@@ -56,11 +61,17 @@ export async function POST(request) {
 
   const { caller, response } = await requireCaller(request);
   if (response) return response;
+  const blocked = livePlaidBlockedForDemo(caller);
+  if (blocked) return blocked;
   const limited = await rateLimit(`plaid-complete:${caller.key}`, { max: 40, windowSeconds: 600 });
   if (limited) return limited;
 
   const body = await request.json().catch(() => null);
-  const applicant = applicantFrom(body);
+  const draft = await ownDraft(caller.userId, validApplicationId(body?.applicationId));
+  // A saved draft is the source of truth for who is being verified.
+  const applicant = draft
+    ? { firstName: draft.first_name, lastName: draft.last_name, email: draft.email ?? '', phone: draft.phone ?? '' }
+    : applicantFrom(body);
   const applicantId = caller.userId ?? body?.applicantId;
 
   try {
@@ -75,7 +86,10 @@ export async function POST(request) {
         if (!publicToken) return jsonError('Missing bank connection');
         result = await readBankIdentity(plaid, publicToken, text(body.institution, 120), applicant, caller.userId);
       }
-      if (result.status !== 'pending') await saveApplicantCheck(caller.userId, 'identity', result);
+      if (result.status !== 'pending') {
+        await saveApplicantCheck(caller.userId, 'identity', result);
+        await attachIdentity(caller.userId, draft?.id, result);
+      }
       return NextResponse.json(result);
     }
 
@@ -85,8 +99,11 @@ export async function POST(request) {
       const plaidUserId = caller.userId ? stored?.result?.plaidUserId : text(body.plaidUserId, 100);
       if (!PLAID_USER_ID.test(plaidUserId ?? '')) return jsonError('Missing income session');
       const result = summarizeBankIncome((await plaid.creditBankIncomeGet({ user_id: plaidUserId })).data);
-      if (result.status !== 'pending') await saveApplicantCheck(caller.userId, 'income', { ...result, plaidUserId });
-      return NextResponse.json(result);
+      if (result.status !== 'pending') {
+        await saveApplicantCheck(caller.userId, 'income', { ...result, plaidUserId });
+        await attachIncome(caller.userId, draft?.id, result);
+      }
+      return NextResponse.json({ ...result, plaidUserId: undefined });
     }
 
     return jsonError('Unknown verification step');
