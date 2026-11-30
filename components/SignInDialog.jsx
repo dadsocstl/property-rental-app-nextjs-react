@@ -12,6 +12,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DEV_ACCOUNTS, DEV_BYPASS } from '@/lib/dev';
+import Link from 'next/link';
 import { useState } from 'react';
 
 const SignInDialog = ({ open, onOpenChange, onSubmit }) => {
@@ -78,6 +79,37 @@ const SignInDialog = ({ open, onOpenChange, onSubmit }) => {
           <div className='flex flex-col gap-2'>
             <Label htmlFor='sign-in-email'>Email</Label>
             <Input id='sign-in-email' name='email' type='email' required autoComplete='email' />
+          </div>
+          <div className='flex items-start gap-2'>
+            <input
+              id='agree-legal'
+              name='agree'
+              type='checkbox'
+              required
+              className='mt-1 h-4 w-4 shrink-0 rounded border-input accent-primary'
+            />
+            <Label htmlFor='agree-legal' className='font-normal leading-snug text-muted-foreground'>
+              I agree to the{' '}
+              <Link
+                href='/terms'
+                target='_blank'
+                rel='noopener noreferrer'
+                className='font-medium text-primary underline underline-offset-2 hover:text-accent'
+                onClick={(event) => event.stopPropagation()}
+              >
+                Terms
+              </Link>{' '}
+              and{' '}
+              <Link
+                href='/privacy'
+                target='_blank'
+                rel='noopener noreferrer'
+                className='font-medium text-primary underline underline-offset-2 hover:text-accent'
+                onClick={(event) => event.stopPropagation()}
+              >
+                Privacy Policy
+              </Link>
+            </Label>
           </div>
           {error && (
             <p role='alert' className='text-sm text-destructive'>
