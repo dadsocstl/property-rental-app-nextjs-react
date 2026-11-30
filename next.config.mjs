@@ -21,7 +21,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${supabaseOrigins} https://api.stripe.com https://*.plaid.com https://api.mapbox.com https://events.mapbox.com https://maps.googleapis.com https://api.elevenlabs.io https://*.elevenlabs.io wss://api.elevenlabs.io wss://*.elevenlabs.io https://*.livekit.cloud wss://*.livekit.cloud https://vitals.vercel-insights.com`,
+  `connect-src 'self' ${supabaseOrigins} https://api.stripe.com https://*.plaid.com https://api.mapbox.com https://events.mapbox.com https://maps.googleapis.com https://api.elevenlabs.io https://*.elevenlabs.io wss://api.elevenlabs.io wss://*.elevenlabs.io https://*.livekit.cloud wss://*.livekit.cloud https://vitals.vercel-insights.com https://tiles.arcgis.com https://*.arcgis.com`,
   "frame-src 'self' blob: https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://cdn.plaid.com https://*.plaid.com",
   "worker-src 'self' blob:",
   "media-src 'self' blob: data: https://*.elevenlabs.io",
@@ -53,6 +53,7 @@ const nextConfig = {
   // deployment has no database configured. See lib/dev.js.
   env: { NEXT_PUBLIC_DATABASE_CONNECTED: process.env.DATABASE_URL ? 'true' : 'false' },
   poweredByHeader: false,
+  serverExternalPackages: ['unpdf'],
   images: {
     // Demo photos are bundled under /public; live listing photos are served from Supabase Storage.
     remotePatterns: supabaseUrl

@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useSession } from '@/context/SessionContext';
 import { cn } from '@/lib/utils';
-import { Bell, Bookmark, Building2, ClipboardList, Folder, HardHat, IdCard, LogOut, Menu, Plus, User, UserRoundCog, Wallet, X } from 'lucide-react';
+import { Bell, Bookmark, Building2, ClipboardList, FileSearch, Folder, HardHat, IdCard, LogOut, Menu, Plus, User, UserRoundCog, Wallet, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -23,8 +23,12 @@ import UnreadMessageCount from './UnreadMessageCount';
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/properties', label: 'Properties' },
+  { href: '/off-market', label: 'Off-market' },
+  { href: '/sell', label: 'Net sheet' },
   { href: '/properties/add', label: 'Add Property', auth: true },
   { href: '/renter', label: 'My Rent', auth: true },
+  { href: '/scorecards', label: 'Scorecards' },
+  { href: '/lease-scan', label: 'Lease scan', auth: true },
 ];
 
 const Navbar = () => {
@@ -152,8 +156,23 @@ const Navbar = () => {
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
+                    <Link href='/lease-scan'>
+                      <FileSearch /> Lease scan
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
                     <Link href='/properties/saved'>
                       <Bookmark /> Saved Properties
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href='/off-market'>
+                      Off-market & FSBO
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href='/sell'>
+                      Seller net sheet
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>

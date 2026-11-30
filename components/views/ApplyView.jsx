@@ -1,6 +1,8 @@
 'use client';
 
 import StartApplication from '@/components/apply/StartApplication';
+import FeeBreakdown from '@/components/transparency/FeeBreakdown';
+import { useProperty } from '@/hooks/use-data';
 import RequireSession from '@/components/RequireSession';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -20,7 +22,10 @@ export default function ApplyView() {
           </p>
         </header>
         {propertyId ? (
-          <StartApplication propertyId={propertyId} initialUnitId={unitId} />
+          <>
+            <ApplicationCostNotice propertyId={propertyId} />
+            <StartApplication propertyId={propertyId} initialUnitId={unitId} />
+          </>
         ) : (
           <p className='text-muted-foreground'>
             Pick a property to apply for.{' '}
@@ -38,4 +43,11 @@ export default function ApplyView() {
       </section>
     </RequireSession>
   );
+}
+
+
+function ApplicationCostNotice({ propertyId }) {
+  const { data: property } = useProperty(propertyId);
+  if (!property) return null;
+  return <FeeBreakdown property={property} emphasizeApplication />;
 }

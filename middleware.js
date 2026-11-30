@@ -10,7 +10,7 @@ const DEMO = DEMO_DATA;
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-const PROTECTED = ['/admin', '/renter', '/contractor', '/profile', '/messages', '/properties/saved', '/properties/add', '/apply', '/applications'];
+const PROTECTED = ['/admin', '/renter', '/contractor', '/profile', '/messages', '/properties/saved', '/properties/add', '/apply', '/applications', '/lease-scan', '/off-market/new', '/off-market/criteria', '/off-market/matches'];
 const isProtected = (path) =>
   PROTECTED.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) || /^\/properties\/[^/]+\/edit$/.test(path);
 
