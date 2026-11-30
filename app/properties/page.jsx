@@ -1,7 +1,10 @@
 import PropertySearchForm from '@/components/PropertySearchForm';
 import PropertiesView from '@/components/views/PropertiesView';
 
-const PropertiesPage = ({ searchParams: { pageSize = 9, page = 1 } }) => {
+export const metadata = { title: 'Browse properties' };
+
+const PropertiesPage = async ({ searchParams }) => {
+  const { pageSize = 9, page = 1 } = await searchParams;
   return (
     <>
       <section className='bg-primary py-4'>

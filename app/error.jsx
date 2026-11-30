@@ -1,33 +1,31 @@
 'use client';
+
+import { Button, buttonVariants } from '@/components/ui/button';
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { FaExclamationCircle } from 'react-icons/fa';
 
-const ErrorPage = ({ error, reset }) => {
-  console.log(error);
+export default function ErrorPage({ error, reset }) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
   return (
-    <section className='bg-background min-h-screen flex-grow'>
-      <div className='container m-auto max-w-2xl py-24'>
-        <div className='bg-card px-6 py-24 mb-4 shadow-md rounded-md border m-4 md:m-0'>
-          <div className='flex justify-center'>
-            <FaExclamationCircle className='text-yellow-400 text-8xl fa-5x' />
-          </div>
-          <div className='text-center'>
-            <h1 className='text-3xl font-bold mt-4 mb-2'>
-              Something Went Wrong
-            </h1>
-            <p className='text-muted-foreground text-xl mb-10'>{error.toString()}</p>
-            <Link
-              href='/'
-              className='bg-primary hover:bg-accent text-primary-foreground font-bold py-4 px-6 rounded'
-            >
-              Go Home
-            </Link>
-          </div>
+    <section className='container max-w-2xl py-24'>
+      <div role='alert' className='flex flex-col items-center gap-4 rounded-md border bg-card px-6 py-20 text-center shadow-md'>
+        <FaExclamationCircle className='text-7xl text-primary' aria-hidden='true' />
+        <h1 className='font-display text-3xl font-bold'>Something went wrong</h1>
+        <p className='max-w-md text-pretty text-muted-foreground'>
+          This page hit an unexpected error. Try again, or head back to the home page.
+          {error?.digest && <span className='mt-2 block text-xs'>Reference: {error.digest}</span>}
+        </p>
+        <div className='flex flex-wrap justify-center gap-3'>
+          <Button onClick={() => reset()}>Try again</Button>
+          <Link href='/' className={buttonVariants({ variant: 'outline' })}>
+            Go home
+          </Link>
         </div>
       </div>
-      <div className='flex-grow'></div>
     </section>
   );
-};
-
-export default ErrorPage;
+}

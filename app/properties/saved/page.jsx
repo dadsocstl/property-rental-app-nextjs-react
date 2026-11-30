@@ -1,6 +1,8 @@
 import RequireSession from '@/components/RequireSession';
 import SavedPropertiesView from '@/components/views/SavedPropertiesView';
 
+export const metadata = { title: 'Saved properties', robots: { index: false } };
+
 const SavedPropertiesPage = () => {
   return (
     <RequireSession message='Sign in to see your saved properties'>

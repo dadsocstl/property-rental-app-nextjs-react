@@ -3,6 +3,7 @@
 import profileDefault from '@/assets/images/profile.png';
 import ProfileDetails from '@/components/ProfileDetails';
 import ProfileProperties from '@/components/ProfileProperties';
+import EmptyState from '@/components/EmptyState';
 import { DatabaseError } from '@/components/RequireSession';
 import Spinner from '@/components/Spinner';
 import { useSession } from '@/context/SessionContext';
@@ -39,7 +40,7 @@ const ProfileView = () => {
               ) : isLoading ? (
                 <Spinner loading />
               ) : properties.length === 0 ? (
-                <p>You have no property listings</p>
+                <EmptyState title='You have no listings yet' actionHref='/properties/add' actionLabel='Add a property' />
               ) : (
                 <ProfileProperties properties={properties} />
               )}

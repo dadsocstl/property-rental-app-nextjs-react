@@ -18,7 +18,7 @@ import WorkTickets from '@/components/renter/WorkTickets';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/context/SessionContext';
 import { useRenterAccount } from '@/hooks/use-renter';
-import { DEV_ACCOUNTS } from '@/lib/dev';
+import { DEMO_DATA, DEV_ACCOUNTS } from '@/lib/dev';
 import { COMPANY, downloadReceipt as saveReceiptPdf, sampleReceiptData } from '@/lib/receipt';
 import { CreditCard, Download, FileText } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -90,7 +90,8 @@ export default function RenterDashboard() {
 
   const nextDue = account?.charges
     ?.filter((c) => c.balance_cents > 0)
-    .toSorted((a, b) => a.due_date.localeCompare(b.due_date))[0];
+    .slice()
+    .sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
 
   return (
     <section className='container flex flex-col gap-8 py-10'>
@@ -187,13 +188,15 @@ export default function RenterDashboard() {
             <div className='flex flex-col gap-3'>
               <div className='flex flex-wrap items-center justify-between gap-3'>
                 <h2 className='font-display text-xl font-bold'>Payment history</h2>
-                <Button
-                  size='sm'
-                  variant='outline'
-                  onClick={() => buildAndSave(sampleReceiptData(), 'sample-00001')}
-                >
-                  <FileText /> Download sample receipt
-                </Button>
+                {DEMO_DATA && (
+                  <Button
+                    size='sm'
+                    variant='outline'
+                    onClick={() => buildAndSave(sampleReceiptData(), 'sample-00001')}
+                  >
+                    <FileText /> Download sample receipt
+                  </Button>
+                )}
               </div>
               <TableShell label='Payment history'>
                 <thead>

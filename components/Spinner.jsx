@@ -7,15 +7,13 @@ const override = {
   margin: '100px auto',
 };
 
-const Spinner = ({ loading }) => {
+const Spinner = ({ loading = true, label = 'Loading' }) => {
+  if (!loading) return null;
   return (
-    <ClipLoader
-      color='#3b82f6'
-      loading={loading}
-      cssOverride={override}
-      size={150}
-      aria-label='Loading Spinner'
-    />
+    <div role='status' aria-live='polite'>
+      <ClipLoader color='#F5A100' loading cssOverride={override} size={120} aria-hidden='true' />
+      <span className='sr-only'>{label}…</span>
+    </div>
   );
 };
 

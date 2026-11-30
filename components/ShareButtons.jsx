@@ -10,9 +10,10 @@ import {
   WhatsappIcon,
   WhatsappShareButton,
 } from 'react-share';
+import { absoluteUrl } from '@/lib/site';
 
 const ShareButtons = ({ property }) => {
-  const shareUrl = `${process.env.NEXT_PUBLIC_DOMAIN}/properties/${property._id}`;
+  const shareUrl = absoluteUrl(`/properties/${property._id}`);
 
   return (
     <>

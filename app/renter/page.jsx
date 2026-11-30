@@ -4,6 +4,7 @@ import RenterDashboard from '@/components/renter/RenterDashboard';
 export const metadata = {
   title: 'My rent',
   description: 'View your rent charges and pay by card or bank transfer.',
+  robots: { index: false },
 };
 
 export default function RenterPage() {

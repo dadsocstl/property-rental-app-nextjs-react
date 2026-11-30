@@ -2,6 +2,7 @@
 
 import Pagination from '@/components/Pagination';
 import PropertyCard from '@/components/PropertyCard';
+import EmptyState from '@/components/EmptyState';
 import { DatabaseError } from '@/components/RequireSession';
 import Spinner from '@/components/Spinner';
 import { useProperties } from '@/hooks/use-data';
@@ -17,7 +18,9 @@ const PropertiesView = ({ page, pageSize }) => {
   return (
     <>
       {properties.length === 0 ? (
-        <p>No properties found</p>
+        <EmptyState title='No properties listed yet' actionHref='/properties/add' actionLabel='List a property'>
+          New listings will appear here as soon as they are published.
+        </EmptyState>
       ) : (
         <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
           {properties.map((property) => (
