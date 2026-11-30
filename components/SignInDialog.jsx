@@ -1,5 +1,6 @@
 'use client';
 
+import DemoTryCards from '@/components/DemoTryCards';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -11,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { DEMO_LOGIN_ENABLED, DEMO_PERSONAS } from '@/lib/demo';
+import { DEMO_LOGIN_ENABLED } from '@/lib/demo';
 import { DEV_ACCOUNTS, DEV_BYPASS } from '@/lib/dev';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { cn } from '@/lib/utils';
@@ -111,29 +112,8 @@ const SignInDialog = ({ open, onOpenChange, onSubmit, onDemo, live = false }) =>
         </DialogHeader>
 
         {live && DEMO_LOGIN_ENABLED && onDemo && (
-          <div className='flex flex-col gap-3 rounded-lg border border-primary/40 bg-primary/5 p-3'>
-            <div>
-              <p className='text-xs font-semibold uppercase tracking-wider text-primary'>Try the demo</p>
-              <p className='mt-1 text-xs text-muted-foreground'>
-                One click signs you in as a sample landlord, tenant or contractor. Everything you see is sample data and
-                is reset nightly. No real money moves.
-              </p>
-            </div>
-            <div className='grid gap-2 sm:grid-cols-3'>
-              {DEMO_PERSONAS.map((persona) => (
-                <button
-                  key={persona.id}
-                  type='button'
-                  disabled={pending}
-                  onClick={() => submit({ mode: 'demo', persona: persona.id })}
-                  className='flex flex-col items-start gap-1 rounded-md border border-border/70 bg-background px-3 py-2 text-left transition-colors hover:border-primary/60 hover:bg-primary/10 disabled:opacity-60'
-                >
-                  <span className='text-sm font-semibold'>{persona.name}</span>
-                  <span className='text-xs font-medium text-foreground/80'>{persona.username}</span>
-                  <span className='text-[11px] leading-snug text-muted-foreground'>{persona.role}</span>
-                </button>
-              ))}
-            </div>
+          <div className='rounded-lg border border-primary/40 bg-primary/5 p-3'>
+            <DemoTryCards onPick={(persona) => submit({ mode: 'demo', persona })} />
           </div>
         )}
 

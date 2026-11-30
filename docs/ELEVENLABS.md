@@ -5,7 +5,7 @@ the connected ElevenLabs workspace; "require authentication" is on, so it only a
 URLs / conversation tokens).
 
 ## How it works
-- The chat button appears only for signed-in live accounts.
+- The chat button appears on every page. Signed-out visitors (and previews without an ElevenLabs API key) get a public FAQ assistant and a sign-in prompt. Signed-in users, including the Demo Landlord and Demo Tenant, get the live ElevenLabs agent when `ELEVENLABS_API_KEY` is set. The API key never leaves the server. If `ELEVENLABS_AGENT_ID` is unset, the public fallback `agent_0501m8nffy4pec6bfr2rwapgmchb` is used.
 - `POST /api/elevenlabs/session` verifies the Supabase session, rate-limits per user, and returns either a
   signed URL (text, WebSocket) or a conversation token (voice, WebRTC) plus dynamic variables:
   `user_name`, `org_name`, `user_role`, `tool_token`.

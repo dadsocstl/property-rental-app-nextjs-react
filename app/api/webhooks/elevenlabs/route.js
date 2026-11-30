@@ -1,4 +1,5 @@
 import { after } from 'next/server';
+import { elevenLabsAgentId } from '@/lib/server/elevenlabs';
 import { verifyToolToken } from '@/lib/server/assistant-token';
 import { isDatabaseConfigured } from '@/lib/server/pg';
 import { json, verifyElevenLabsSignature } from '@/lib/workflows/http';
@@ -33,7 +34,7 @@ export async function POST(request) {
   }
   if (event?.type !== 'post_call_transcription') return json({ ok: true, ignored: event?.type ?? 'unknown' });
   const data = event.data ?? {};
-  if (process.env.ELEVENLABS_AGENT_ID && data.agent_id && data.agent_id !== process.env.ELEVENLABS_AGENT_ID) {
+  if (data.agent_id && data.agent_id !== elevenLabsAgentId()) {
     return json({ ok: true, ignored: 'other agent' });
   }
   const vars = data.conversation_initiation_client_data?.dynamic_variables ?? {};

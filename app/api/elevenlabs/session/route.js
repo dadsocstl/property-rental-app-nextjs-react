@@ -17,7 +17,9 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(request) {
   if (!isElevenLabsConfigured()) return jsonError('The assistant is not set up yet', 503);
-  if (DEMO_DATA) return jsonError('Sign in to a live account to use the assistant', 401);
+  // In-browser sample data (DEMO_DATA) has no real Supabase user for RLS-scoped tools.
+  // Live demo personas (Demo Landlord / Demo Tenant / Demo Contractor) use real auth and are allowed.
+  if (DEMO_DATA) return jsonError('Sign in to a live or demo account to use the assistant', 401);
   const { caller, response } = await requireCaller(request);
   if (response) return response;
   const limited = await rateLimit(`elevenlabs:${caller.userId}`, { max: 12, windowSeconds: 600 });

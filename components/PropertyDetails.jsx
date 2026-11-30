@@ -1,3 +1,4 @@
+import PermitActivityCard from '@/components/permits/PermitActivityCard';
 import NeighborhoodCard from '@/components/property-data/NeighborhoodCard';
 import PropertyMap from '@/components/PropertyMap';
 import {
@@ -92,6 +93,7 @@ const PropertyDetails = ({ property }) => {
         </ul>
       </div>
       <NeighborhoodCard property={property} />
+      <PermitActivityCard property={property} />
       <div className='bg-card p-6 rounded-lg shadow-md mt-6'>
         <PropertyMap property={property} />
       </div>

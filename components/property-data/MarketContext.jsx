@@ -1,5 +1,6 @@
 'use client';
 
+import PermitActivityCard from '@/components/permits/PermitActivityCard';
 import NeighborhoodCard from '@/components/property-data/NeighborhoodCard';
 import RentEstimateCard from '@/components/property-data/RentEstimateCard';
 import { lookupPropertyData } from '@/lib/property-insights';
@@ -37,6 +38,7 @@ export default function MarketContext({ property, propertyId }) {
     <div className='space-y-4'>
       <RentEstimateCard lookup={lookup} />
       <NeighborhoodCard property={listing} />
+      <PermitActivityCard property={listing} />
     </div>
   );
 }

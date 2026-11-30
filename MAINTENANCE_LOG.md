@@ -8,6 +8,18 @@ secret rotation, incident or deploy-affecting change.
 
 ## Change log
 
+### 2026-11-30: Demo login labels, always-on assistant, live permits (PR #6)
+
+Branch `fixes-t35`, merged to `production-readiness-dashboards`. Entry written 2026-11-30 01:15 America/Chicago.
+
+- Demo sign-in cards now read **Log in as Landlord (demo)** and **Log in as Tenant (demo)** as the primary labels, with the persona name in secondary text. The contractor option stays available but is less prominent.
+- The site assistant launcher is visible on every page. Root cause of the missing widget: it was still mounted in `app/layout.jsx` but `AgentChatLauncher` returned null unless `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` were both set, the visitor was signed in, and `DEMO_DATA` was false. Preview builds without `DATABASE_URL` turn `DEMO_DATA` on automatically, so the button disappeared. Signed-out visitors and unconfigured deploys now get a public FAQ mode plus a sign-in prompt. Live demo personas can use the ElevenLabs agent under RLS when the API key is present. `ELEVENLABS_AGENT_ID` falls back to the public id `agent_0501m8nffy4pec6bfr2rwapgmchb`. The API key is never exposed.
+- Building permits and zoning within a half mile now render on property and listing pages from official public GIS feeds (City of St. Louis permits and zoning, St. Louis County zoning, St. Charles County permits). St. Louis County building permits show “not available.” Lookups are server-side and cached in `private.permit_activity_cache` (RLS forced, service_role only). No API keys are required.
+
+Migration `20261130140000_permit_activity_cache` is additive.
+
+---
+
 ### 2026-11-30: AI workflows inside the app (ElevenLabs + durable engine)
 
 Branch `ai-workflows` (local, not pushed). Entry written 2026-11-30 00:50 America/Chicago. Details:
