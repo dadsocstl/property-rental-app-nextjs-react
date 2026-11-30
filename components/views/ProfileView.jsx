@@ -1,8 +1,10 @@
 'use client';
 
 import profileDefault from '@/assets/images/profile.png';
+import ChangePassword from '@/components/ChangePassword';
 import ProfileDetails from '@/components/ProfileDetails';
 import ProfileProperties from '@/components/ProfileProperties';
+import EmptyState from '@/components/EmptyState';
 import { DatabaseError } from '@/components/RequireSession';
 import Spinner from '@/components/Spinner';
 import { useSession } from '@/context/SessionContext';
@@ -10,7 +12,7 @@ import { useOwnerProperties } from '@/hooks/use-data';
 import Image from 'next/image';
 
 const ProfileView = () => {
-  const { session, userId } = useSession();
+  const { session, userId, isLiveAuth } = useSession();
   const { data: properties, error, isLoading } = useOwnerProperties(userId);
 
   return (
@@ -30,6 +32,7 @@ const ProfileView = () => {
                 />
               </div>
               <ProfileDetails user={session.user} />
+              {isLiveAuth && <ChangePassword />}
             </div>
 
             <div className='md:w-3/4 md:pl-4'>
@@ -39,7 +42,7 @@ const ProfileView = () => {
               ) : isLoading ? (
                 <Spinner loading />
               ) : properties.length === 0 ? (
-                <p>You have no property listings</p>
+                <EmptyState title='You have no listings yet' actionHref='/properties/add' actionLabel='Add a property' />
               ) : (
                 <ProfileProperties properties={properties} />
               )}

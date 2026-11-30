@@ -8,7 +8,7 @@ import {
   useConversationMode,
   useConversationStatus,
 } from '@elevenlabs/react';
-import { ArrowLeft, Bot, Mic, MicOff, PhoneOff, SendHorizontal, AudioLines } from 'lucide-react';
+import { Bot, Mic, MicOff, PhoneOff, SendHorizontal, AudioLines } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import LevelMeter from '@/components/agent-chat/LevelMeter';
@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/conversation';
 import { Input } from '@/components/ui/input';
 import { Message, MessageContent } from '@/components/ui/message';
-import { getConversationToken, getSignedUrl } from '@/lib/elevenlabs';
+import { getTextSession, getVoiceSession } from '@/lib/elevenlabs';
 import { cn } from '@/lib/utils';
 
 function statusLabel(status, mode, isSpeaking) {
@@ -34,7 +34,7 @@ function statusLabel(status, mode, isSpeaking) {
   return 'Not connected';
 }
 
-function Session({ apiKey, agent, onChangeAgent }) {
+function Session({ agent }) {
   const { status, message: statusMessage } = useConversationStatus();
   const { isSpeaking } = useConversationMode();
   const { isMuted, setMuted } = useConversationInput();
@@ -44,6 +44,7 @@ function Session({ apiKey, agent, onChangeAgent }) {
   const [draft, setDraft] = useState('');
   const [mode, setMode] = useState('text');
   const [error, setError] = useState('');
+  const [micPrompt, setMicPrompt] = useState(false);
   const pendingRef = useRef(null);
 
   useConversation({
@@ -76,37 +77,52 @@ function Session({ apiKey, agent, onChangeAgent }) {
       setError('');
       setMode('text');
       try {
-        const signedUrl = await getSignedUrl(apiKey, agent.id);
+        const { signedUrl, dynamicVariables, userId } = await getTextSession();
         pendingRef.current = text;
         startSession({
           signedUrl,
           connectionType: 'websocket',
+          dynamicVariables,
+          userId,
           overrides: { conversation: { textOnly: true } },
         });
       } catch (err) {
         setError(err.message);
       }
     },
-    [apiKey, agent.id, startSession]
+    [startSession]
   );
 
   const startVoice = useCallback(async () => {
     setError('');
     setMode('voice');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError('This browser cannot use a microphone here. You can keep typing instead.');
+      setMode('text');
+      return;
+    }
+    setMicPrompt(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((track) => track.stop());
-    } catch {
-      setError('Microphone access was blocked. Allow it in your browser to use voice.');
+    } catch (err) {
+      setMicPrompt(false);
+      setMode('text');
+      setError(
+        err?.name === 'NotFoundError'
+          ? 'No microphone was found. You can keep typing instead.'
+          : 'Microphone access was blocked. Allow it in your browser settings to talk, or keep typing.'
+      );
       return;
     }
+    setMicPrompt(false);
     try {
-      const conversationToken = await getConversationToken(apiKey, agent.id);
-      startSession({ conversationToken, connectionType: 'webrtc' });
+      const { conversationToken, dynamicVariables, userId } = await getVoiceSession();
+      startSession({ conversationToken, connectionType: 'webrtc', dynamicVariables, userId });
     } catch (err) {
       setError(err.message);
     }
-  }, [apiKey, agent.id, startSession]);
+  }, [startSession]);
 
   const handleSend = (event) => {
     event.preventDefault();
@@ -123,20 +139,11 @@ function Session({ apiKey, agent, onChangeAgent }) {
     pendingRef.current = null;
   };
 
-  const handleBack = () => {
-    endSession();
-    onChangeAgent();
-  };
-
   const displayError = error || (status === 'error' ? statusMessage : '');
 
   return (
     <>
       <div className='flex items-center gap-2 border-b border-border px-3 py-2.5'>
-        <Button type='button' variant='ghost' size='icon' className='h-8 w-8' onClick={handleBack}>
-          <ArrowLeft aria-hidden='true' />
-          <span className='sr-only'>Choose a different agent</span>
-        </Button>
         <div className='min-w-0 flex-1'>
           <p className='truncate text-sm font-semibold text-foreground'>{agent.name}</p>
           <p className='flex items-center gap-1.5 text-xs text-muted-foreground' aria-live='polite'>
@@ -166,7 +173,7 @@ function Session({ apiKey, agent, onChangeAgent }) {
             <ConversationEmptyState
               icon={<Bot className='h-8 w-8' aria-hidden='true' />}
               title='Start a conversation'
-              description='Type a message, or tap the microphone to talk with the agent.'
+              description='Ask about listings, how to apply, or paying rent. Type, or tap the microphone to talk.'
             />
           ) : (
             messages.map((message, index) => (
@@ -179,6 +186,26 @@ function Session({ apiKey, agent, onChangeAgent }) {
         <ConversationScrollButton />
       </Conversation>
 
+      {micPrompt ? (
+        <p role='status' className='border-t border-border bg-secondary/40 px-4 py-2 text-xs text-foreground'>
+          Your browser will ask to use the microphone. Choose Allow to talk with the assistant.
+        </p>
+      ) : null}
+
+      {isVoice ? (
+        <div
+          role='status'
+          aria-live='polite'
+          className={cn(
+            'flex items-center justify-center gap-2 border-t border-border px-4 py-2 text-sm font-medium',
+            isSpeaking ? 'bg-primary/10 text-primary' : isMuted ? 'bg-destructive/10 text-destructive' : 'bg-emerald-500/10 text-emerald-600'
+          )}
+        >
+          {isSpeaking ? <AudioLines className='size-4 animate-pulse' aria-hidden='true' /> : isMuted ? <MicOff className='size-4' aria-hidden='true' /> : <Mic className='size-4 animate-pulse' aria-hidden='true' />}
+          {isSpeaking ? 'Assistant is speaking…' : isMuted ? 'Microphone muted' : 'Listening… speak now'}
+        </div>
+      ) : null}
+
       {displayError ? (
         <p role='alert' className='border-t border-border bg-destructive/10 px-4 py-2 text-xs text-destructive'>
           {displayError}
@@ -190,7 +217,7 @@ function Session({ apiKey, agent, onChangeAgent }) {
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder={isVoice ? 'Type to add context' : 'Type a message'}
-          aria-label='Message to the agent'
+          aria-label='Message to the assistant'
           disabled={isConnecting}
           className='h-10'
         />

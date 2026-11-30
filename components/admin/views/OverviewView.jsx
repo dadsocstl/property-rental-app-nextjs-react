@@ -73,6 +73,50 @@ function Empty({ children }) {
   return <p className='py-6 text-center text-sm text-muted-foreground'>{children}</p>;
 }
 
+const SETUP_STEPS = [
+  ['Add a property', 'List the building or home you manage.', '/properties/add', 'Add property'],
+  ['Create its units', 'Each rentable unit gets its own market rent and status.', '/admin/units', 'Open units'],
+  ['Add tenants and leases', 'Leases link a tenant to a unit and set rent, deposit and due day.', '/admin/leases', 'Open leases'],
+  ['Generate rent charges', 'Charges for each month feed collection, arrears and the renter portal.', '/admin/rent', 'Open rent ledger'],
+];
+
+function GettingStarted({ drafts }) {
+  return (
+    <section aria-labelledby='getting-started-heading' className='flex flex-col gap-5 rounded-2xl border border-dashed border-border p-6 sm:p-8'>
+      <div className='flex flex-col gap-1'>
+        <h2 id='getting-started-heading' className='font-display text-2xl font-bold'>
+          No units yet
+        </h2>
+        <p className='max-w-2xl text-pretty leading-relaxed text-muted-foreground'>
+          Rent collection, occupancy and arrears appear here once your portfolio has units and leases. Set it up in this
+          order:
+        </p>
+      </div>
+      <ol className='grid gap-4 sm:grid-cols-2'>
+        {SETUP_STEPS.map(([title, body, href, label], i) => (
+          <li key={href} className='flex flex-col gap-2 rounded-xl border border-border/70 bg-card/50 p-5'>
+            <span className='text-xs font-semibold uppercase tracking-wider text-primary'>Step {i + 1}</span>
+            <h3 className='font-semibold'>{title}</h3>
+            <p className='text-sm text-muted-foreground'>{body}</p>
+            <Link href={href} className={buttonVariants({ variant: 'outline', size: 'sm', className: 'mt-auto self-start' })}>
+              {label} <ArrowRight />
+            </Link>
+          </li>
+        ))}
+      </ol>
+      {drafts > 0 && (
+        <p className='text-sm text-muted-foreground'>
+          You have {drafts} draft listing{drafts === 1 ? '' : 's'}. Publish them from{' '}
+          <Link href='/admin/properties' className='text-primary underline-offset-4 hover:underline'>
+            Properties
+          </Link>
+          .
+        </p>
+      )}
+    </section>
+  );
+}
+
 export default function OverviewView() {
   const { data, error, isLoading } = useOverview();
 
@@ -80,7 +124,8 @@ export default function OverviewView() {
     <>
       <PageHeader title='Overview' description='Who has paid, what needs fixing, and which leases need attention.' />
       <QueryState error={error} isLoading={isLoading}>
-        {data && (
+        {data && data.totalUnits === 0 && <GettingStarted drafts={data.draftListings} />}
+        {data && data.totalUnits > 0 && (
           <div className='flex flex-col gap-6'>
             <div className='grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
               <CollectionBar month={{ ...data.month, period: data.period }} />

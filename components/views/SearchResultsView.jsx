@@ -1,6 +1,7 @@
 'use client';
 
 import PropertyCard from '@/components/PropertyCard';
+import EmptyState from '@/components/EmptyState';
 import { DatabaseError } from '@/components/RequireSession';
 import Spinner from '@/components/Spinner';
 import { useSearchResults } from '@/hooks/use-data';
@@ -12,7 +13,9 @@ const SearchResultsView = ({ location, propertyType }) => {
   if (isLoading) return <Spinner loading />;
 
   return properties.length === 0 ? (
-    <p>No search results found</p>
+    <EmptyState title='No matching properties' actionHref='/properties' actionLabel='See all properties'>
+      Try a different location or property type.
+    </EmptyState>
   ) : (
     <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
       {properties.map((property) => (

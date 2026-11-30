@@ -3,15 +3,14 @@
 import { useSession } from '@/context/SessionContext';
 import { refreshDb } from '@/hooks/use-data';
 import { addMessage } from '@/lib/data';
-import { useEffect } from 'react';
-import { useFormState } from 'react-dom';
+import { useActionState, useEffect } from 'react';
 import { toast } from 'react-toastify';
 import SubmitMessageButton from './SubmitMessageButton';
 
 const PropertyContactForm = ({ property }) => {
   const { session, userId } = useSession();
 
-  const [state, formAction] = useFormState(async (_previousState, formData) => {
+  const [state, formAction] = useActionState(async (_previousState, formData) => {
     try {
       await addMessage(userId, {
         propertyId: property._id,

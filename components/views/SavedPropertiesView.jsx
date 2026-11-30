@@ -1,6 +1,7 @@
 'use client';
 
 import PropertyCard from '@/components/PropertyCard';
+import EmptyState from '@/components/EmptyState';
 import { DatabaseError } from '@/components/RequireSession';
 import Spinner from '@/components/Spinner';
 import { useSession } from '@/context/SessionContext';
@@ -14,7 +15,9 @@ const SavedPropertiesView = () => {
   if (isLoading) return <Spinner loading />;
 
   return bookmarks.length === 0 ? (
-    <p>No saved properties</p>
+    <EmptyState title='No saved properties' actionHref='/properties' actionLabel='Browse properties'>
+      Tap the bookmark button on any listing to keep it here.
+    </EmptyState>
   ) : (
     <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
       {bookmarks.map((property) => (

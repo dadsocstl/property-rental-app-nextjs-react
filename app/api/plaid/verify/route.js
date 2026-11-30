@@ -1,13 +1,22 @@
 import { NextResponse } from 'next/server';
 import { handleRouteError, jsonError } from '@/lib/payment-input';
 import { getPlaid, plaidErrorMessage } from '@/lib/plaid';
+import { keepOrRemoveItem } from '@/lib/server/plaid-items';
+import { rateLimit, requireCaller } from '@/lib/server/route-guard';
 import { compareIdentity } from '@/lib/verification';
+
+export const dynamic = 'force-dynamic';
 
 const text = (value, max = 200) => String(value ?? '').slice(0, max);
 
+/** Exchanges the lead's Link session server-side and compares the bank's account holder with the lead. Admins only. */
 export async function POST(request) {
   const plaid = getPlaid();
   if (!plaid) return jsonError('Identity verification is not configured', 503);
+  const { caller, response } = await requireCaller(request, { admin: true });
+  if (response) return response;
+  const limited = await rateLimit(`plaid-verify:${caller.key}`, { max: 20, windowSeconds: 600 });
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const publicToken = text(body?.publicToken, 300);
@@ -24,12 +33,10 @@ export async function POST(request) {
   try {
     const exchange = await plaid.itemPublicTokenExchange({ public_token: publicToken });
     accessToken = exchange.data.access_token;
-
     const { data } = await plaid.identityGet({ access_token: accessToken });
     const owners = data.accounts.flatMap((account) => account.owners ?? []);
     const result = compareIdentity(lead, owners);
     const account = data.accounts[0];
-
     return NextResponse.json({
       ...result,
       institution: text(body?.institution) || null,
@@ -40,7 +47,7 @@ export async function POST(request) {
   } catch (error) {
     return handleRouteError(new Error(plaidErrorMessage(error)));
   } finally {
-    // The access token is never stored: verification is a one-time check, not an ongoing bank link.
-    if (accessToken) await plaid.itemRemove({ access_token: accessToken }).catch(() => {});
+    // A lead check is one-off: the staff member's Link session is not a bank link worth keeping.
+    if (accessToken) await keepOrRemoveItem(plaid, { accessToken, purpose: 'lead_identity' }).catch(() => {});
   }
 }

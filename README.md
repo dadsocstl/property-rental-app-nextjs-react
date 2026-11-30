@@ -1,4 +1,10 @@
-# PropertyRental
+# Timeless Carat Properties
+
+Rental marketplace and property-management console (Next.js 15, React 19). Forked from
+[elvan/property-rental-app-nextjs-react](https://github.com/elvan/property-rental-app-nextjs-react). Operational notes,
+required services and the change history live in [`MAINTENANCE_LOG.md`](./MAINTENANCE_LOG.md).
+
+## PropertyRental (original project)
 
 ## Description
 
@@ -60,39 +66,44 @@ PropertyRental is a real estate application designed to streamline the process o
 
 ### Prerequisites
 
-- **Node.js** (v14 or above)
-- **Stripe** account (test keys are fine) for rent payments
-- **Plaid** account (Sandbox is fine) for bank-account payments, optional
-- **Mapbox** and **Google Geocoding** keys for maps, optional
+- **Node.js** 20.9 or newer
+- **Supabase** project for live mode (accounts, database, photos). Demo mode needs nothing.
+- **Stripe** account (test keys are fine) for rent payments (card and ACH), optional
+- **Plaid** account (Sandbox is fine) for applicant identity and income verification, optional
+- **ElevenLabs** API key for the voice/text assistant, optional
+- **Mapbox** and **Google Geocoding** keys for the property map, optional
 
 ### Environment Setup
 
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/elvan/property-rental-app-nextjs-react.git
+   git clone https://github.com/dadsocstl/property-rental-app-nextjs-react.git
    cd property-rental-app-nextjs-react
    ```
 
-2. Install dependencies:
+2. Install dependencies (the lockfile is committed, so use `npm ci` for reproducible installs):
 
    ```bash
-   npm install
+   npm ci
    ```
 
-3. Set up environment variables. Create a `.env.local` file in the root of your project with the following values:
+3. Copy `.env.example` to `.env.local` and fill in the keys you have. Every integration is optional; a missing key
+   turns its feature off, and the build/server log lists what is missing. Malformed keys (or a secret key placed in a
+   `NEXT_PUBLIC_` variable) stop the build. See `MAINTENANCE_LOG.md` for what each variable is for.
 
-   ```env
-   STRIPE_SECRET_KEY=<your-stripe-secret-key>
-   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=<your-stripe-publishable-key>
-   PLAID_CLIENT_ID=<your-plaid-client-id>
-   PLAID_SECRET=<your-plaid-secret>
-   PLAID_ENV=sandbox
-   NEXT_PUBLIC_MAPBOX_TOKEN=<your-mapbox-token>
-   NEXT_PUBLIC_GOOGLE_GEOCODING_API_KEY=<your-google-geocoding-api-key>
-   ```
+   - **Demo mode** (`NEXT_PUBLIC_DEMO_DATA=true`, the default in `npm run dev`) keeps everything in an in-browser SQLite
+     database (IndexedDB) seeded with sample listings, tenants, leases, payments, tickets and leads, signs you in as a
+     demo admin, and shows a "Demo mode" banner. No services needed.
+   - **Live mode** uses Supabase: Auth (email + password or magic link), Postgres with Row Level Security, and Storage for
+     listing photos. Set `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `DATABASE_URL` (transaction
+     pooler, port 6543), apply `supabase/migrations/*.sql` in order, and list your address in `ADMIN_EMAILS`. After you
+     confirm your email and sign in, you are the administrator of the primary organization; add landlords and admins
+     from Management › Landlords › Team access.
 
-   There is no database variable. Data lives in a SQLite database that runs in the browser and is saved to IndexedDB, so it is per-browser and is rebuilt from `properties.json` on first load.
+   Multi-tenancy, access rules, audit and encryption: [`docs/DATABASE_DESIGN.md`](./docs/DATABASE_DESIGN.md) and
+   [`docs/DATABASE_SRG_COMPLIANCE.md`](./docs/DATABASE_SRG_COMPLIANCE.md). Webhooks: [`docs/WEBHOOKS.md`](./docs/WEBHOOKS.md).
+   Assistant: [`docs/ELEVENLABS.md`](./docs/ELEVENLABS.md).
 
 4. Run the development server:
 
@@ -101,6 +112,9 @@ PropertyRental is a real estate application designed to streamline the process o
    ```
 
 5. Open [http://localhost:3000](http://localhost:3000) to view the app in your browser.
+
+6. Before pushing, run `npm run check` (lint + production build) and `npm audit`. With a local Postgres, run the
+   database policy tests: `PGHOST=/tmp PGPORT=5432 PGUSER=postgres supabase/tests/run.sh`.
 
 ## Usage
 

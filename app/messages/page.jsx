@@ -1,6 +1,8 @@
 import RequireSession from '@/components/RequireSession';
 import MessagesView from '@/components/views/MessagesView';
 
+export const metadata = { title: 'Messages', robots: { index: false } };
+
 const MessagePage = () => {
   return (
     <RequireSession message='Sign in to see your messages'>

@@ -104,7 +104,7 @@ const Navbar = () => {
                     <span className='block text-xs font-normal text-muted-foreground'>{session.user.email}</span>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  {session.user.role === 'admin' && (
+                  {(session.user.role === 'admin' || session.user.role === 'landlord') && (
                     <DropdownMenuItem asChild>
                       <Link href='/admin'>
                         <Building2 /> Management

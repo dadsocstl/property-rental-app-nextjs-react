@@ -2,6 +2,10 @@ import { CountryCode, Products } from 'plaid/legacy';
 import { NextResponse } from 'next/server';
 import { handleRouteError, jsonError } from '@/lib/payment-input';
 import { getPlaid, isProductNotEnabled, linkCustomization, plaidErrorMessage } from '@/lib/plaid';
+import { saveApplicantCheck } from '@/lib/server/plaid-items';
+import { rateLimit, requireCaller } from '@/lib/server/route-guard';
+
+export const dynamic = 'force-dynamic';
 
 const CLIENT_NAME = 'Timeless Carat Properties';
 const INCOME_DAYS = 90;
@@ -64,7 +68,14 @@ export async function POST(request) {
   const plaid = getPlaid();
   if (!plaid) return jsonError('Applicant verification is not configured', 503);
 
+  const { caller, response } = await requireCaller(request);
+  if (response) return response;
+  const limited = await rateLimit(`plaid-applicant:${caller.key}`, { max: 15, windowSeconds: 600 });
+  if (limited) return limited;
+
   const body = await request.json().catch(() => null);
+  // Signed-in applicants are identified by their account, never by an id the browser picks.
+  const applicantId = caller.userId ?? body?.applicantId;
   const step = body?.step;
   const applicant = {
     firstName: text(body?.applicant?.firstName, 100),
@@ -74,7 +85,7 @@ export async function POST(request) {
 
   try {
     if (step === 'identity') {
-      const userId = clientUserId(body?.applicantId);
+      const userId = clientUserId(applicantId);
       if (!userId) return jsonError('Missing applicant');
       if (!applicant.firstName || !applicant.lastName) return jsonError('Enter your first and last name first');
 
@@ -95,9 +106,12 @@ export async function POST(request) {
     }
 
     if (step === 'income') {
-      const userId = clientUserId(body?.applicantId, `income-${Date.now().toString(36)}`);
+      const userId = clientUserId(applicantId, `income-${Date.now().toString(36)}`);
       if (!userId) return jsonError('Missing applicant');
-      return NextResponse.json({ method: 'plaid_income', ...(await incomeToken(plaid, userId)) });
+      const session = await incomeToken(plaid, userId);
+      // Remember which Plaid user this applicant's income report belongs to; /complete reads it from here.
+      await saveApplicantCheck(caller.userId, 'income', { status: 'pending', plaidUserId: session.plaidUserId });
+      return NextResponse.json({ method: 'plaid_income', ...session });
     }
 
     return jsonError('Unknown verification step');

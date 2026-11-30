@@ -10,15 +10,25 @@ const Footer = () => {
         <Link href='/' className='flex items-center rounded-lg'>
           <BrandLockup className='h-10 sm:h-10' />
         </Link>
-        <ul className='flex gap-6 text-sm text-muted-foreground'>
+        <ul className='flex flex-wrap justify-center gap-6 text-sm text-muted-foreground'>
           <li>
             <Link href='/properties' className='transition-colors hover:text-primary'>
               Properties
             </Link>
           </li>
           <li>
+            <Link href='/apply' className='transition-colors hover:text-primary'>
+              Apply to rent
+            </Link>
+          </li>
+          <li>
             <Link href='/terms' className='transition-colors hover:text-primary'>
               Terms of Service
+            </Link>
+          </li>
+          <li>
+            <Link href='/privacy' className='transition-colors hover:text-primary'>
+              Privacy Policy
             </Link>
           </li>
         </ul>

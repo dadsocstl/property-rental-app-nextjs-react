@@ -2,7 +2,7 @@ import ApplyView from '@/components/views/ApplyView';
 import { Suspense } from 'react';
 
 export const metadata = {
-  title: 'Apply | Timeless Carat Properties',
+  title: 'Apply',
   description: 'Apply for a rental and verify your identity and income securely with Plaid.',
 };
 

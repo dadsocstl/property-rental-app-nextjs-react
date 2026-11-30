@@ -2,6 +2,7 @@
 
 import RequireSession from '@/components/RequireSession';
 import { useSession } from '@/context/SessionContext';
+import { ADMIN_EMAILS } from '@/lib/dev';
 import { cn } from '@/lib/utils';
 import FlatIcon from '@/components/FlatIcon';
 import { ShieldAlert } from 'lucide-react';
@@ -24,14 +25,20 @@ export const ADMIN_NAV = [
 
 function AdminGate({ children }) {
   const { session } = useSession();
-  if (session?.user.role !== 'admin') {
+  if (session?.user.role !== 'admin' && session?.user.role !== 'landlord') {
     return (
       <section className='flex flex-col items-center gap-4 px-4 py-32 text-center'>
         <ShieldAlert className='size-10 text-primary' aria-hidden='true' />
         <h1 className='text-balance font-display text-3xl font-bold'>Administrators only</h1>
         <p className='max-w-md text-pretty leading-relaxed text-muted-foreground'>
-          {"Your account doesn't have access to property management. Ask an administrator to grant you the admin role."}
+          {"Your account doesn't have access to property management. Ask an administrator to grant you the admin role from Landlords › Team access."}
         </p>
+        {ADMIN_EMAILS.length === 0 && (
+          <p className='max-w-md text-pretty text-sm leading-relaxed text-muted-foreground'>
+            No administrator emails are configured for this site yet. The site owner sets NEXT_PUBLIC_ADMIN_EMAILS and
+            then signs in with that address.
+          </p>
+        )}
       </section>
     );
   }
@@ -73,7 +80,7 @@ export default function AdminShell({ children }) {
       <AdminGate>
         <div className='container flex flex-col gap-6 py-8 lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10 lg:py-12'>
           <AdminNav />
-          <main className='flex min-w-0 flex-col gap-8'>{children}</main>
+          <div className='flex min-w-0 flex-col gap-8'>{children}</div>
         </div>
       </AdminGate>
     </RequireSession>

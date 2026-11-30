@@ -1,6 +1,7 @@
 'use client';
 
 import { DatabaseError } from '@/components/RequireSession';
+import { refreshDb } from '@/hooks/use-data';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
@@ -79,7 +80,6 @@ const STATUS_TONES = {
   won: 'ok',
   lost: 'quiet',
   verified: 'ok',
-  partial: 'warn',
   mismatch: 'danger',
   unverified: 'quiet',
 };
@@ -187,13 +187,18 @@ export function EmptyRow({ colSpan, children }) {
   );
 }
 
-export function QueryState({ error, isLoading, children }) {
-  if (error) return <DatabaseError error={error} />;
+/**
+ * Loading, error and ready states for a dashboard query. Errors get a retry that revalidates every
+ * database-backed query (or the caller's own `onRetry`).
+ */
+export function QueryState({ error, isLoading, onRetry, children }) {
+  if (error) return <DatabaseError error={error} onRetry={onRetry ?? (() => refreshDb())} />;
   if (isLoading) {
     return (
-      <div className='flex flex-col gap-3' aria-busy='true' aria-label='Loading'>
+      <div className='flex flex-col gap-3' role='status' aria-busy='true' aria-live='polite'>
+        <span className='sr-only'>Loading…</span>
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className='h-12 animate-pulse rounded-lg bg-muted' />
+          <div key={i} className='h-12 animate-pulse rounded-lg bg-muted' aria-hidden='true' />
         ))}
       </div>
     );

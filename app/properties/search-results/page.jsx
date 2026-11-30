@@ -3,7 +3,10 @@ import SearchResultsView from '@/components/views/SearchResultsView';
 import Link from 'next/link';
 import { FaArrowAltCircleLeft } from 'react-icons/fa';
 
-const SearchResultsPage = ({ searchParams: { location = '', propertyType = 'All' } }) => {
+export const metadata = { title: 'Search results', robots: { index: false } };
+
+const SearchResultsPage = async ({ searchParams }) => {
+  const { location = '', propertyType = 'All' } = await searchParams;
   return (
     <>
       <section className='bg-primary py-4'>

@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { jsonError } from '@/lib/payment-input';
 import { getPlaid, plaidErrorCode, plaidErrorMessage } from '@/lib/plaid';
+import { keepOrRemoveItem, latestApplicantCheck, saveApplicantCheck } from '@/lib/server/plaid-items';
+import { rateLimit, requireCaller } from '@/lib/server/route-guard';
 import { compareIdentity, summarizeBankIncome, summarizeIdv } from '@/lib/verification';
+
+export const dynamic = 'force-dynamic';
 
 const text = (value, max = 200) => String(value ?? '').trim().slice(0, max);
 const PLAID_USER_ID = /^[A-Za-z0-9_-]{10,100}$/;
@@ -27,9 +31,10 @@ async function readIdv(plaid, applicantId, applicant) {
   return summarizeIdv(latest, applicant);
 }
 
-async function readBankIdentity(plaid, publicToken, institution, applicant) {
+async function readBankIdentity(plaid, publicToken, institution, applicant, userId) {
   const exchange = await plaid.itemPublicTokenExchange({ public_token: publicToken });
   const accessToken = exchange.data.access_token;
+  const itemId = exchange.data.item_id;
   try {
     const { data } = await plaid.identityGet({ access_token: accessToken });
     const owners = data.accounts.flatMap((account) => account.owners ?? []);
@@ -38,7 +43,10 @@ async function readBankIdentity(plaid, publicToken, institution, applicant) {
     const status = result.status === 'mismatch' ? 'failed' : result.status === 'partial' ? 'review' : 'verified';
     return { ...result, method: 'plaid_identity', status, institution: institution ?? result.institution ?? null };
   } finally {
-    await plaid.itemRemove({ access_token: accessToken }).catch(() => {});
+    // Kept encrypted on the server (private.plaid_items) when configured; otherwise removed from Plaid.
+    await keepOrRemoveItem(plaid, { accessToken, itemId, userId, purpose: 'applicant_identity', products: ['identity'], institution }).catch(
+      () => {}
+    );
   }
 }
 
@@ -46,26 +54,39 @@ export async function POST(request) {
   const plaid = getPlaid();
   if (!plaid) return jsonError('Applicant verification is not configured', 503);
 
+  const { caller, response } = await requireCaller(request);
+  if (response) return response;
+  const limited = await rateLimit(`plaid-complete:${caller.key}`, { max: 40, windowSeconds: 600 });
+  if (limited) return limited;
+
   const body = await request.json().catch(() => null);
   const applicant = applicantFrom(body);
+  const applicantId = caller.userId ?? body?.applicantId;
 
   try {
     if (body?.step === 'identity') {
       if (!applicant.firstName || !applicant.lastName) return jsonError('Enter your first and last name first');
+      let result;
       if (body.method === 'plaid_idv') {
-        if (!body.applicantId) return jsonError('Missing applicant');
-        return NextResponse.json(await readIdv(plaid, body.applicantId, applicant));
+        if (!applicantId) return jsonError('Missing applicant');
+        result = await readIdv(plaid, applicantId, applicant);
+      } else {
+        const publicToken = text(body.publicToken, 300);
+        if (!publicToken) return jsonError('Missing bank connection');
+        result = await readBankIdentity(plaid, publicToken, text(body.institution, 120), applicant, caller.userId);
       }
-      const publicToken = text(body.publicToken, 300);
-      if (!publicToken) return jsonError('Missing bank connection');
-      return NextResponse.json(await readBankIdentity(plaid, publicToken, text(body.institution, 120), applicant));
+      if (result.status !== 'pending') await saveApplicantCheck(caller.userId, 'identity', result);
+      return NextResponse.json(result);
     }
 
     if (body?.step === 'income') {
-      const plaidUserId = text(body.plaidUserId, 100);
-      if (!PLAID_USER_ID.test(plaidUserId)) return jsonError('Missing income session');
-      const { data } = await plaid.creditBankIncomeGet({ user_id: plaidUserId });
-      return NextResponse.json(summarizeBankIncome(data));
+      // Live: the Plaid user id comes from what /link-token stored for this account, not from the browser.
+      const stored = caller.userId ? await latestApplicantCheck(caller.userId, 'income') : null;
+      const plaidUserId = caller.userId ? stored?.result?.plaidUserId : text(body.plaidUserId, 100);
+      if (!PLAID_USER_ID.test(plaidUserId ?? '')) return jsonError('Missing income session');
+      const result = summarizeBankIncome((await plaid.creditBankIncomeGet({ user_id: plaidUserId })).data);
+      if (result.status !== 'pending') await saveApplicantCheck(caller.userId, 'income', { ...result, plaidUserId });
+      return NextResponse.json(result);
     }
 
     return jsonError('Unknown verification step');

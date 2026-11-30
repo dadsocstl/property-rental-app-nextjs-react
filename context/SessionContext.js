@@ -2,28 +2,86 @@
 
 import SignInDialog from '@/components/SignInDialog';
 import { refreshDb, useSessionUser } from '@/hooks/use-data';
+import * as auth from '@/lib/auth-client';
 import * as data from '@/lib/data';
-import { DEFAULT_DEV_ACCOUNT, DEV_BYPASS, devSignedOut, setDevSignedOut } from '@/lib/dev';
+import { DEFAULT_DEV_ACCOUNT, DEMO_DATA, DEV_BYPASS, devSignedOut, setDevSignedOut } from '@/lib/dev';
+import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { toast } from 'react-toastify';
 
 const SessionContext = createContext(null);
+
+// Demo mode signs in against the in-browser database; live mode uses Supabase Auth.
+const LIVE_AUTH = !DEMO_DATA;
 
 export function SessionProvider({ children }) {
   const { data: user, error, isLoading } = useSessionUser();
   const [isSignInOpen, setIsSignInOpen] = useState(false);
   const [isAutoSigningIn, setIsAutoSigningIn] = useState(false);
+  const [nextPath, setNextPath] = useState(null);
   const autoSignInAttempted = useRef(false);
 
-  const signIn = useCallback(async (credentials) => {
-    await data.signIn(credentials);
-    setDevSignedOut(false);
-    await refreshDb();
-    setIsSignInOpen(false);
+  // middleware.js sends signed-out visitors of protected pages to /?signin=1&next=/path.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('signin') === '1') {
+      setNextPath(params.get('next'));
+      setIsSignInOpen(true);
+    }
+    if (params.get('auth_error')) toast.error('That sign-in link is invalid or has expired. Request a new one.');
+    if (params.get('signin') || params.get('auth_error')) {
+      ['signin', 'next', 'auth_error'].forEach((key) => params.delete(key));
+      const query = params.toString();
+      window.history.replaceState(null, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
+    }
   }, []);
 
+  useEffect(() => {
+    if (!LIVE_AUTH || !isSupabaseConfigured()) return undefined;
+    return auth.onAuthChange((event) => {
+      if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'].includes(event)) refreshDb();
+    });
+  }, []);
+
+  const finishSignIn = useCallback(async () => {
+    await refreshDb();
+    setIsSignInOpen(false);
+    const next = nextPath;
+    setNextPath(null);
+    if (next && next.startsWith('/') && !next.startsWith('//')) window.location.assign(next);
+  }, [nextPath]);
+
+  /** Demo: `{ username, email }`. Live: `{ mode: 'password' | 'signup' | 'magic' | 'reset', ... }`. */
+  const signIn = useCallback(
+    async (credentials) => {
+      if (!LIVE_AUTH) {
+        await data.signIn(credentials);
+        setDevSignedOut(false);
+        await finishSignIn();
+        return { signedIn: true };
+      }
+      const mode = credentials.mode ?? 'password';
+      const result =
+        mode === 'signup'
+          ? await auth.signUp(credentials)
+          : mode === 'magic'
+            ? await auth.sendMagicLink(credentials)
+            : mode === 'reset'
+              ? await auth.sendPasswordReset(credentials)
+              : await auth.signInWithPassword(credentials);
+      if (result.signedIn) await finishSignIn();
+      return result;
+    },
+    [finishSignIn]
+  );
+
   const signOut = useCallback(async () => {
-    await data.signOut();
-    setDevSignedOut(true);
+    if (LIVE_AUTH) {
+      await auth.signOut();
+    } else {
+      await data.signOut();
+      setDevSignedOut(true);
+    }
     await refreshDb();
   }, []);
 
@@ -31,6 +89,11 @@ export function SessionProvider({ children }) {
     async (fields) => {
       if (!user) throw new Error('You must be signed in to do that');
       await data.updateProfile(user.id, fields);
+      const nextEmail = String(fields.email ?? '').trim().toLowerCase();
+      if (LIVE_AUTH && nextEmail && nextEmail !== user.email) {
+        await auth.changeEmail(nextEmail);
+        toast.info(`We sent a confirmation link to ${nextEmail}. Your email changes once you open it.`);
+      }
       await refreshDb();
     },
     [user]
@@ -55,6 +118,7 @@ export function SessionProvider({ children }) {
       status,
       error,
       isDevBypass: DEV_BYPASS,
+      isLiveAuth: LIVE_AUTH,
       openSignIn: () => setIsSignInOpen(true),
       signIn,
       signOut,
@@ -66,7 +130,7 @@ export function SessionProvider({ children }) {
   return (
     <SessionContext.Provider value={value}>
       {children}
-      <SignInDialog open={isSignInOpen} onOpenChange={setIsSignInOpen} onSubmit={signIn} />
+      <SignInDialog open={isSignInOpen} onOpenChange={setIsSignInOpen} onSubmit={signIn} live={LIVE_AUTH} />
     </SessionContext.Provider>
   );
 }

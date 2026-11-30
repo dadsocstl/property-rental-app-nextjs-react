@@ -1,6 +1,8 @@
 import PropertyAddForm from '@/components/PropertyAddForm';
 import RequireSession from '@/components/RequireSession';
 
+export const metadata = { title: 'Add a property', robots: { index: false } };
+
 const PropertyAddPage = () => {
   return (
     <RequireSession message='Sign in to add a property'>
