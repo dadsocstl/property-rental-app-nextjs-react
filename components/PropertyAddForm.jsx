@@ -2,7 +2,7 @@
 
 import { useSession } from '@/context/SessionContext';
 import { refreshDb } from '@/hooks/use-data';
-import { addProperty } from '@/lib/data';
+import { addPropertyWithImages as addProperty } from '@/lib/data';
 import { imagesFromForm, propertyFromForm } from '@/lib/property-form';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';

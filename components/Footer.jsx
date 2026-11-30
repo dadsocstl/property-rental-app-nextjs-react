@@ -17,9 +17,18 @@ const Footer = () => {
             </Link>
           </li>
           <li>
-            {/* /terms was linked here but never existed; add Terms and Privacy pages once the owner supplies the text. */}
             <Link href='/apply' className='transition-colors hover:text-primary'>
               Apply to rent
+            </Link>
+          </li>
+          <li>
+            <Link href='/terms' className='transition-colors hover:text-primary'>
+              Terms of Service
+            </Link>
+          </li>
+          <li>
+            <Link href='/privacy' className='transition-colors hover:text-primary'>
+              Privacy Policy
             </Link>
           </li>
         </ul>

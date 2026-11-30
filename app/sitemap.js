@@ -1,11 +1,11 @@
 import { getSiteUrl } from '@/lib/site';
 
-// Listings live in each visitor's browser database, so only the public, static routes can be listed here.
+// Static public routes. (Listing pages could be added from the live database later.)
 export default function sitemap() {
   const base = getSiteUrl();
-  return ['/', '/properties'].map((path) => ({
+  return ['/', '/properties', '/terms', '/privacy'].map((path) => ({
     url: `${base}${path}`,
     changeFrequency: 'daily',
-    priority: path === '/' ? 1 : 0.8,
+    priority: path === '/' ? 1 : path === '/properties' ? 0.8 : 0.3,
   }));
 }
