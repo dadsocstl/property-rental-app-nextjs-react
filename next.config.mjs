@@ -13,16 +13,18 @@ const supabaseOrigins = supabaseUrl
 
 // Third-party origins the app talks to: Stripe (card payments), Plaid (bank + identity), Mapbox and Google
 // Geocoding (property map), ElevenLabs/LiveKit (site assistant), Supabase (accounts, photos), Vercel Analytics.
+// Voice: the ElevenLabs SDK loads its audio worklets from blob: URLs (script-src blob:) and, when it has to
+// resample, a pinned libsamplerate worklet from jsDelivr; WebRTC media runs via wss://livekit.rtc.elevenlabs.io.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''} https://js.stripe.com https://cdn.plaid.com https://va.vercel-scripts.com`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''} https://js.stripe.com https://cdn.plaid.com https://va.vercel-scripts.com blob: https://cdn.jsdelivr.net/npm/@alexanderolsen/libsamplerate-js@2.1.2/`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${supabaseOrigins} https://api.stripe.com https://*.plaid.com https://api.mapbox.com https://events.mapbox.com https://maps.googleapis.com https://api.elevenlabs.io wss://api.elevenlabs.io wss://*.elevenlabs.io https://*.livekit.cloud wss://*.livekit.cloud https://vitals.vercel-insights.com`,
+  `connect-src 'self' ${supabaseOrigins} https://api.stripe.com https://*.plaid.com https://api.mapbox.com https://events.mapbox.com https://maps.googleapis.com https://api.elevenlabs.io https://*.elevenlabs.io wss://api.elevenlabs.io wss://*.elevenlabs.io https://*.livekit.cloud wss://*.livekit.cloud https://vitals.vercel-insights.com`,
   'frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://cdn.plaid.com https://*.plaid.com',
   "worker-src 'self' blob:",
-  "media-src 'self' blob:",
+  "media-src 'self' blob: data: https://*.elevenlabs.io",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

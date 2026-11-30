@@ -25,7 +25,7 @@ export const ADMIN_NAV = [
 
 function AdminGate({ children }) {
   const { session } = useSession();
-  if (session?.user.role !== 'admin') {
+  if (session?.user.role !== 'admin' && session?.user.role !== 'landlord') {
     return (
       <section className='flex flex-col items-center gap-4 px-4 py-32 text-center'>
         <ShieldAlert className='size-10 text-primary' aria-hidden='true' />

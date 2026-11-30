@@ -20,8 +20,9 @@ export default function AgentChatPanel({ onClose }) {
         <ChatSession agent={{ name: ASSISTANT_NAME }} />
       </div>
       <p className='border-t border-border px-4 py-2 text-[11px] leading-snug text-muted-foreground'>
-        An AI assistant powered by ElevenLabs. It can make mistakes and cannot see your account. Conversations are
-        processed as described in our{' '}
+        An AI assistant powered by ElevenLabs. It can look up only what your account can see (your lease, balance
+        and requests, or your managed properties) and every lookup is logged. It can make mistakes. Voice and text
+        are processed as described in our{' '}
         <a href='/privacy' className='underline underline-offset-2'>
           Privacy Policy
         </a>

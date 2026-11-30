@@ -42,7 +42,15 @@ const host = await makeUser('host@example.test', 'Host');
 const riley = await makeUser('riley@example.test', 'Riley');
 const applicant = await makeUser('apply@example.test', 'Applicant');
 const stranger = await makeUser('stranger@example.test', 'Stranger');
-await direct.query("UPDATE public.profiles SET role = 'admin' WHERE id = $1", [boss.sub]);
+const otherBoss = await makeUser('other@example.test', 'Other Boss');
+const helper = await makeUser('helper@example.test', 'Helper');
+// Organization A: Boss (admin), Host and Helper (landlords). Organization B: Other Boss (admin).
+const orgA = (await direct.query("INSERT INTO public.organizations (name, slug) VALUES ('Org A', 'org-a') RETURNING id")).rows[0].id;
+const orgB = (await direct.query("INSERT INTO public.organizations (name, slug) VALUES ('Org B', 'org-b') RETURNING id")).rows[0].id;
+await direct.query(
+  `INSERT INTO public.memberships (org_id, user_id, role) VALUES ($1, $2, 'admin'), ($1, $3, 'landlord'), ($1, $4, 'landlord'), ($5, $6, 'admin')`,
+  [orgA, boss.sub, host.sub, helper.sub, orgB, otherBoss.sub]
+);
 
 let propertyId;
 let unitId;
@@ -51,9 +59,11 @@ let chargeId;
 let workOrderId;
 
 await step('new auth users get a profile', async () => {
-  const { rows } = await direct.query('SELECT username, role FROM public.profiles ORDER BY username');
-  assert.equal(rows.length, 5);
-  assert.equal(rows.find((r) => r.username === 'Boss').role, 'admin');
+  const { rows } = await direct.query('SELECT username FROM public.profiles ORDER BY username');
+  assert.equal(rows.length, 7);
+  assert.equal((await as(boss, () => data.getSessionUser())).role, 'admin');
+  assert.equal((await as(host, () => data.getSessionUser())).role, 'landlord');
+  assert.equal((await as(riley, () => data.getSessionUser())).role, 'user');
 });
 
 await step('host lists a property (and its first unit)', async () => {
@@ -99,7 +109,7 @@ await step('only the owner or an admin can edit a listing', async () => {
 });
 
 await step('non-admins cannot use management functions', async () => {
-  await rejects(as(host, () => admin.getTenants()), /Only administrators/);
+  await rejects(as(stranger, () => admin.getTenants()), /Only administrators/);
   await rejects(as(riley, () => crm.getLeads()), /Only administrators/);
   assert.equal((await as(riley, () => sql.query('SELECT * FROM public.crm_leads'))).length, 0);
 });
@@ -108,6 +118,8 @@ await step('admin runs the portfolio: tenant, lease, charges, payment, vendor, t
   ({ id: tenantId } = await as(boss, () =>
     admin.addTenant({ firstName: 'Riley', lastName: 'Renter', email: 'RILEY@example.test' })
   ));
+  // At Riley's next sign-in the server links the tenant record to the confirmed email (tenant membership).
+  await direct.query('SELECT private.link_tenant_accounts($1)', [riley.sub]);
   const today = new Date();
   const iso = (d) => d.toISOString().slice(0, 10);
   const start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
@@ -136,7 +148,7 @@ await step('admin runs the portfolio: tenant, lease, charges, payment, vendor, t
 await step('admin dashboards load', async () => {
   const overview = await as(boss, () => admin.getOverview());
   assert.ok(overview);
-  for (const fn of ['getLandlords', 'getUsers', 'getUnits', 'getListingsForUnits', 'getPortfolio', 'getVacancies', 'getTenants', 'getLeases', 'getApplications', 'getVendors', 'getWorkOrders']) {
+  for (const fn of ['getLandlords', 'getUnits', 'getListingsForUnits', 'getPortfolio', 'getVacancies', 'getTenants', 'getLeases', 'getApplications', 'getVendors', 'getWorkOrders']) {
     assert.ok(Array.isArray(await as(boss, () => admin[fn]())), fn);
   }
   assert.ok(await as(boss, () => admin.getPropertyDetail(propertyId)));
@@ -184,15 +196,21 @@ await step('tenant tickets: file, comment, withdraw; cannot self-complete or pay
 });
 
 await step('users cannot promote themselves', async () => {
-  await rejects(as(riley, () => sql.run("UPDATE public.profiles SET role = 'admin' WHERE id = auth.uid()")), /Only an administrator/);
+  await rejects(
+    as(riley, () => sql.run("INSERT INTO public.memberships (org_id, user_id, role) VALUES (?, auth.uid(), 'admin')", [orgA])),
+    /row-level security/
+  );
+  assert.equal(await as(riley, () => sql.run("UPDATE public.memberships SET role = 'admin' WHERE user_id = auth.uid()")), 0);
+  assert.equal(await as(host, () => sql.run("UPDATE public.memberships SET role = 'admin' WHERE user_id = auth.uid()")), 0);
   await as(riley, () => sql.run("UPDATE public.profiles SET username = 'Riles' WHERE id = auth.uid()"));
   assert.equal((await as(riley, () => data.getSessionUser())).name, 'Riles');
 });
 
-await step('admin role changes keep at least one admin', async () => {
-  await as(boss, () => admin.setUserRole(host.sub, 'admin'));
-  await as(boss, () => admin.setUserRole(host.sub, 'user'));
-  await rejects(as(boss, () => admin.setUserRole(boss.sub, 'user')), /your own admin/);
+await step('org admins manage memberships of their own organization only', async () => {
+  assert.equal(await as(boss, () => sql.run("UPDATE public.memberships SET role = 'admin' WHERE user_id = ?", [host.sub])), 1);
+  assert.equal(await as(boss, () => sql.run("UPDATE public.memberships SET role = 'landlord' WHERE user_id = ?", [host.sub])), 1);
+  assert.equal(await as(otherBoss, () => sql.run("UPDATE public.memberships SET role = 'tenant' WHERE user_id = ?", [host.sub])), 0);
+  assert.equal(await as(boss, () => sql.run('DELETE FROM public.memberships WHERE user_id = auth.uid()')), 0);
 });
 
 await step('messages go only to the listing owner and only participants read them', async () => {
@@ -300,6 +318,172 @@ await step('a failed action rolls back everything it wrote', async () => {
     /boom/
   );
   assert.equal((await as(boss, () => admin.getTenants())).length, before);
+});
+
+await step('cross-tenant isolation: organization B sees nothing of organization A', async () => {
+  const tables = ['properties', 'units', 'tenants', 'leases', 'rent_charges', 'payments', 'payment_attempts', 'vendors',
+    'work_orders', 'work_order_events', 'applications', 'crm_leads', 'crm_activities', 'audit_log'];
+  for (const table of tables) {
+    const rows = await as(otherBoss, () => sql.query(`SELECT * FROM public.${table} WHERE org_id = ?`, [orgA]));
+    // Published listings and their vacant units are a public marketplace; everything else must be empty.
+    if (table === 'properties' || table === 'units') {
+      assert.ok(rows.every((r) => table === 'units' ? ['vacant', 'turnover'].includes(r.status) : r.listing_status === 'published'), table);
+    } else {
+      assert.equal(rows.length, 0, table);
+    }
+  }
+  assert.equal((await as(otherBoss, () => admin.getTenants())).length, 0);
+  assert.equal((await as(otherBoss, () => admin.getLeases())).length, 0);
+  assert.equal((await as(otherBoss, () => crm.getLeads())).length, 0);
+  // Asking for organization A as the "current" organization does not work without a membership there.
+  const spoof = await withUser(otherBoss, () => sql.one('SELECT private.current_org_id() AS org'), { orgId: orgA });
+  assert.equal(spoof.org, orgB);
+  const forced = await withUser(otherBoss, async () => {
+    await sql.one("SELECT set_config('app.org_id', ?, true)", [orgA]);
+    return sql.one('SELECT private.current_org_id() AS org, (SELECT COUNT(*) FROM public.tenants) AS tenants');
+  });
+  assert.equal(forced.org, null);
+  assert.equal(forced.tenants, 0);
+  // Writes into A's records are refused.
+  assert.equal(await as(otherBoss, () => sql.run("UPDATE public.properties SET name = 'X' WHERE id = ?", [propertyId])), 0);
+  await rejects(
+    as(otherBoss, () => sql.run("INSERT INTO public.leases (unit_id, start_date, end_date) VALUES (?, '2026-01-01', '2026-12-31')", [unitId])),
+    /row-level security|organization/
+  );
+  await rejects(
+    as(otherBoss, () => sql.run("INSERT INTO public.tenants (org_id, first_name, last_name) VALUES (?, 'X', 'Y')", [orgA])),
+    /row-level security|organization/
+  );
+  // org_id can never be moved.
+  await rejects(as(boss, () => sql.run('UPDATE public.vendors SET org_id = ?', [orgB])), /org_id cannot change/);
+});
+
+await step('ABAC: landlords see only the properties they own or are assigned', async () => {
+  assert.equal((await as(helper, () => admin.getTenants())).length, 0);
+  assert.equal((await as(helper, () => sql.query('SELECT * FROM public.leases'))).length, 0);
+  assert.equal((await as(helper, () => sql.query('SELECT * FROM public.rent_charges'))).length, 0);
+  assert.ok((await as(host, () => sql.query('SELECT * FROM public.leases'))).length >= 1);
+  await as(boss, () => sql.run('UPDATE public.memberships SET property_ids = ARRAY[?]::uuid[] WHERE user_id = ?', [propertyId, helper.sub]));
+  assert.ok((await as(helper, () => sql.query('SELECT * FROM public.leases'))).length >= 1);
+  assert.ok((await as(helper, () => admin.getTenants())).length >= 1);
+  // Landlords cannot see organization-wide records such as tenants without a lease on their properties.
+  await as(boss, () => admin.addTenant({ firstName: 'No', lastName: 'Lease' }));
+  assert.ok(!(await as(helper, () => admin.getTenants())).some((t) => t.last_name === 'Lease'));
+  // A landlord cannot list into an organization they are not in.
+  await rejects(
+    as(helper, () => sql.run("INSERT INTO public.properties (org_id, owner, name, type, beds, baths, square_feet) VALUES (?, auth.uid(), 'x', 'House', 1, 1, 1)", [orgB])),
+    /row-level security|organization/
+  );
+});
+
+await step('audit trail: written by triggers, readable by org admins, append-only', async () => {
+  const mine = await as(boss, () => sql.query("SELECT * FROM public.audit_log WHERE table_name = 'public.leases'"));
+  assert.ok(mine.length >= 1);
+  assert.ok(mine.every((r) => r.org_id === orgA && r.actor));
+  assert.equal((await as(otherBoss, () => sql.query('SELECT * FROM public.audit_log WHERE org_id = ?', [orgA]))).length, 0);
+  assert.equal((await as(riley, () => sql.query('SELECT * FROM public.audit_log'))).length, 0);
+  await rejects(as(boss, () => sql.run('DELETE FROM public.audit_log')), /permission denied/);
+  await rejects(withService(() => sql.run('UPDATE public.audit_log SET actor = NULL')), /permission denied/);
+  await rejects(withService(() => sql.run('DELETE FROM public.audit_log')), /permission denied/);
+  await as(riley, () => sql.one("SELECT private.log_access('assistant:get_my_lease', '{}'::jsonb)"));
+  const access = await direct.query("SELECT * FROM public.audit_log WHERE action = 'ACCESS' AND actor = $1", [riley.sub]);
+  assert.equal(access.rows.length, 1);
+  assert.equal(access.rows[0].org_id, orgA);
+});
+
+await step('database webhooks: signed, minimal payloads once configured', async () => {
+  await direct.query("SELECT vault.create_secret('https://app.example.test/api/webhooks/supabase', 'app_webhook_url')");
+  await direct.query("SELECT vault.create_secret('whsec_test', 'app_webhook_secret')");
+  await as(boss, () => admin.recordPayment(chargeId, { amount: '10', paidOn: admin.todayIso(), method: 'cash' }));
+  const { rows } = await direct.query('SELECT url, body, headers FROM net.requests ORDER BY id DESC LIMIT 1');
+  assert.equal(rows[0].url, 'https://app.example.test/api/webhooks/supabase');
+  assert.equal(rows[0].body.table, 'payments');
+  assert.equal(rows[0].body.record.amount_cents, 1000);
+  assert.ok(!('reference' in rows[0].body.record));
+  const { createHmac } = await import('node:crypto');
+  const { rows: [text] } = await direct.query('SELECT $1::jsonb::text AS t', [JSON.stringify(rows[0].body)]);
+  assert.equal(rows[0].headers['X-Webhook-Signature'], createHmac('sha256', 'whsec_test').update(text.t).digest('hex'));
+});
+
+await step('SRG: functions pin search_path, none executable by PUBLIC', async () => {
+  const { rows } = await direct.query(`
+    SELECT p.oid::regprocedure::text AS fn, p.proconfig,
+      EXISTS (SELECT 1 FROM aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) a
+              WHERE a.grantee = 0 AND a.privilege_type = 'EXECUTE') AS public_exec
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname IN ('public', 'private')`);
+  assert.ok(rows.length > 20);
+  for (const row of rows) {
+    assert.ok((row.proconfig ?? []).some((c) => c.startsWith('search_path=')), `${row.fn} has no pinned search_path`);
+    assert.equal(row.public_exec, false, `${row.fn} is executable by PUBLIC`);
+  }
+});
+
+await step('SRG: verification results are encrypted at rest; retention purge runs', async () => {
+  await withService(() => sql.one("SELECT private.save_applicant_check(?, 'identity', 'verified', ?::jsonb)", [riley.sub, JSON.stringify({ name: 'Riley Secret' })]));
+  const raw = await direct.query('SELECT encode(result_enc, \'escape\') AS raw FROM private.applicant_checks WHERE profile_id = $1', [riley.sub]);
+  assert.ok(!raw.rows[0].raw.includes('Riley Secret'));
+  const [check] = await withService(() => sql.query("SELECT * FROM private.applicant_checks_for(?, interval '1 day')", [riley.sub]));
+  assert.equal(check.result.name, 'Riley Secret');
+  await rejects(as(riley, () => sql.query("SELECT * FROM private.applicant_checks_for(?, interval '1 day')", [riley.sub])), /permission denied/);
+  const purged = await withService(() => sql.one('SELECT private.purge_expired() AS r'));
+  assert.equal(typeof purged.r.audit_log, 'number');
+  await rejects(direct.query('TRUNCATE public.audit_log'), /cannot be truncated/);
+  await rejects(direct.query('DELETE FROM public.audit_log'), /retention period/);
+  await rejects(as(boss, () => admin.addVendor({ name: 'x'.repeat(300) })), /./);
+});
+
+await step('SRG: tenant PII and verification details are field-encrypted, readable through the app', async () => {
+  await as(boss, () => admin.updateTenant(tenantId, { firstName: 'Riley', lastName: 'Renter', email: 'riley@example.test', emergencyContact: 'Mom 555-0100' }));
+  const stored = await direct.query('SELECT emergency_contact FROM public.tenants WHERE id = $1', [tenantId]);
+  assert.match(stored.rows[0].emergency_contact, /^pgp:t:/);
+  const viaApp = (await as(boss, () => admin.getTenants())).find((t) => t.id === tenantId);
+  assert.equal(viaApp.emergency_contact, 'Mom 555-0100');
+  const apps = await direct.query("SELECT idv_json FROM public.applications WHERE idv_json IS NOT NULL LIMIT 1");
+  if (apps.rows.length) assert.match(String(apps.rows[0].idv_json), /^pgp:j:/);
+  const leads = await direct.query("SELECT verification_json FROM public.crm_leads WHERE verification_json IS NOT NULL");
+  assert.ok(leads.rows.every((r) => /^pgp:j:/.test(String(r.verification_json))));
+  await rejects(as(null, () => sql.one("SELECT private.decrypt_pii(ARRAY['x'])")), /permission denied/);
+});
+
+await step('SRG: auditor role reads the audit log only; auth events sync', async () => {
+  const auditor = await makeUser('auditor@example.test', 'Auditor');
+  await direct.query("INSERT INTO public.memberships (org_id, user_id, role) VALUES ($1, $2, 'auditor')", [orgA, auditor.sub]);
+  assert.ok((await as(auditor, () => sql.query('SELECT * FROM public.audit_log'))).length > 0);
+  for (const table of ['tenants', 'leases', 'payments', 'applications', 'crm_leads', 'vendors']) {
+    assert.equal((await as(auditor, () => sql.query(`SELECT * FROM public.${table}`))).length, 0, table);
+  }
+  await rejects(as(auditor, () => admin.getTenants()), /Only administrators/);
+  const n = await withService(() => sql.one('SELECT private.sync_auth_events() AS n'));
+  assert.equal(typeof n.n, 'number');
+});
+
+await step('assistant tools: tool token binds the user; queries run under RLS; calls are audited', async () => {
+  process.env.ASSISTANT_TOOL_SECRET = 'test-secret-test-secret-test-secret-123';
+  const { mintToolToken, verifyToolToken } = await import('@/lib/server/assistant-token');
+  const { runTool } = await import('@/lib/server/assistant-tools');
+  const token = mintToolToken({ sub: riley.sub, email: riley.email, org: orgA });
+  const id = verifyToolToken(token);
+  assert.equal(id.sub, riley.sub);
+  assert.equal(verifyToolToken(token.slice(0, -2) + 'xx'), null);
+  assert.equal(verifyToolToken(token.replace(/^tct1\.[^.]+/, 'tct1.' + Buffer.from(JSON.stringify({ sub: boss.sub, exp: 9e9 })).toString('base64url'))), null);
+  const claims = { sub: id.sub, email: id.email, role: 'authenticated' };
+  // (The lease was ended earlier in this run, so the balance tool is the one with data.)
+  const balance = await withUser(claims, () => runTool('my_balance', {}), { orgId: id.org });
+  assert.equal(balance.found, true);
+  assert.match(balance.balance_due, /^\$/);
+  const denied = await withUser(claims, () => runTool('portfolio_overview', {}), { orgId: id.org });
+  assert.equal(denied.allowed, false);
+  const bossView = await withUser(boss, () => runTool('portfolio_overview', {}), { orgId: orgA });
+  assert.equal(bossView.allowed, true);
+  assert.ok(bossView.total_units >= 1);
+  // Organization B's admin gets B's (empty) portfolio, never A's.
+  const other = await withUser(otherBoss, () => runTool('open_work_orders', {}), { orgId: orgA });
+  assert.equal(other.work_orders.length, 0);
+  const strangerLease = await withUser(stranger, () => runTool('my_lease', {}));
+  assert.equal(strangerLease.found, false);
+  const logged = await direct.query("SELECT count(*)::int AS n FROM public.audit_log WHERE table_name LIKE 'assistant:%'");
+  assert.ok(logged.rows[0].n >= 5);
 });
 
 await direct.end();

@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/conversation';
 import { Input } from '@/components/ui/input';
 import { Message, MessageContent } from '@/components/ui/message';
-import { getConversationToken, getSignedUrl } from '@/lib/elevenlabs';
+import { getTextSession, getVoiceSession } from '@/lib/elevenlabs';
 import { cn } from '@/lib/utils';
 
 function statusLabel(status, mode, isSpeaking) {
@@ -44,6 +44,7 @@ function Session({ agent }) {
   const [draft, setDraft] = useState('');
   const [mode, setMode] = useState('text');
   const [error, setError] = useState('');
+  const [micPrompt, setMicPrompt] = useState(false);
   const pendingRef = useRef(null);
 
   useConversation({
@@ -76,11 +77,13 @@ function Session({ agent }) {
       setError('');
       setMode('text');
       try {
-        const signedUrl = await getSignedUrl();
+        const { signedUrl, dynamicVariables, userId } = await getTextSession();
         pendingRef.current = text;
         startSession({
           signedUrl,
           connectionType: 'websocket',
+          dynamicVariables,
+          userId,
           overrides: { conversation: { textOnly: true } },
         });
       } catch (err) {
@@ -93,16 +96,29 @@ function Session({ agent }) {
   const startVoice = useCallback(async () => {
     setError('');
     setMode('voice');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError('This browser cannot use a microphone here. You can keep typing instead.');
+      setMode('text');
+      return;
+    }
+    setMicPrompt(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((track) => track.stop());
-    } catch {
-      setError('Microphone access was blocked. Allow it in your browser to use voice.');
+    } catch (err) {
+      setMicPrompt(false);
+      setMode('text');
+      setError(
+        err?.name === 'NotFoundError'
+          ? 'No microphone was found. You can keep typing instead.'
+          : 'Microphone access was blocked. Allow it in your browser settings to talk, or keep typing.'
+      );
       return;
     }
+    setMicPrompt(false);
     try {
-      const conversationToken = await getConversationToken();
-      startSession({ conversationToken, connectionType: 'webrtc' });
+      const { conversationToken, dynamicVariables, userId } = await getVoiceSession();
+      startSession({ conversationToken, connectionType: 'webrtc', dynamicVariables, userId });
     } catch (err) {
       setError(err.message);
     }
@@ -169,6 +185,26 @@ function Session({ agent }) {
         </ConversationContent>
         <ConversationScrollButton />
       </Conversation>
+
+      {micPrompt ? (
+        <p role='status' className='border-t border-border bg-secondary/40 px-4 py-2 text-xs text-foreground'>
+          Your browser will ask to use the microphone. Choose Allow to talk with the assistant.
+        </p>
+      ) : null}
+
+      {isVoice ? (
+        <div
+          role='status'
+          aria-live='polite'
+          className={cn(
+            'flex items-center justify-center gap-2 border-t border-border px-4 py-2 text-sm font-medium',
+            isSpeaking ? 'bg-primary/10 text-primary' : isMuted ? 'bg-destructive/10 text-destructive' : 'bg-emerald-500/10 text-emerald-600'
+          )}
+        >
+          {isSpeaking ? <AudioLines className='size-4 animate-pulse' aria-hidden='true' /> : isMuted ? <MicOff className='size-4' aria-hidden='true' /> : <Mic className='size-4 animate-pulse' aria-hidden='true' />}
+          {isSpeaking ? 'Assistant is speaking…' : isMuted ? 'Microphone muted' : 'Listening… speak now'}
+        </div>
+      ) : null}
 
       {displayError ? (
         <p role='alert' className='border-t border-border bg-destructive/10 px-4 py-2 text-xs text-destructive'>

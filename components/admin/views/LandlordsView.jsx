@@ -2,9 +2,52 @@
 
 import { EmptyRow, PageHeader, QueryState, TableShell, Td, Th, money } from '@/components/admin/primitives';
 import { Button } from '@/components/ui/button';
+import { useState } from 'react';
 import { useSession } from '@/context/SessionContext';
 import { useAdminAction, useLandlords, useUsers } from '@/hooks/use-admin';
 import * as admin from '@/lib/admin';
+
+const ROLE_LABELS = { admin: 'Administrator', landlord: 'Landlord', tenant: 'Tenant', user: 'Member' };
+
+function AddMember({ run, pending }) {
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState('landlord');
+  return (
+    <form
+      className='flex flex-wrap items-end gap-2'
+      onSubmit={(event) => {
+        event.preventDefault();
+        run(() => admin.addMember(email, role)).then((ok) => ok && setEmail(''));
+      }}
+    >
+      <label className='flex flex-col gap-1 text-sm'>
+        <span>Add an account by email</span>
+        <input
+          type='email'
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder='name@example.com'
+          className='h-9 rounded-md border border-input bg-background px-3 text-sm'
+        />
+      </label>
+      <label className='flex flex-col gap-1 text-sm'>
+        <span>Role</span>
+        <select
+          value={role}
+          onChange={(e) => setRole(e.target.value)}
+          className='h-9 rounded-md border border-input bg-background px-2 text-sm'
+        >
+          <option value='landlord'>Landlord (own and assigned properties)</option>
+          <option value='admin'>Administrator (whole organization)</option>
+        </select>
+      </label>
+      <Button type='submit' size='sm' disabled={pending || !email}>
+        Add
+      </Button>
+    </form>
+  );
+}
 
 function TeamAccess() {
   const { userId } = useSession();
@@ -17,9 +60,11 @@ function TeamAccess() {
           Team access
         </h2>
         <p className='text-sm text-muted-foreground'>
-          Administrators can open this management console. Accounts appear here after they sign in at least once.
+          Administrators manage the whole organization; landlords see only the properties they own or are assigned.
+          Accounts must sign in at least once before they can be added.
         </p>
       </div>
+      <AddMember run={run} pending={pending} />
       <QueryState error={error} isLoading={isLoading} onRetry={() => mutate()}>
         <TableShell label='Accounts and roles'>
           <thead>
@@ -51,7 +96,7 @@ function TeamAccess() {
                       ? new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                       : '—'}
                   </Td>
-                  <Td className='capitalize'>{isAdmin ? 'Administrator' : 'Member'}</Td>
+                  <Td className='capitalize'>{ROLE_LABELS[u.role] ?? 'Member'}</Td>
                   <Td className='text-right'>
                     <Button
                       variant='outline'
