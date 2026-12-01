@@ -10,6 +10,8 @@ import ShareButtons from '@/components/ShareButtons';
 import Spinner from '@/components/Spinner';
 import { Button } from '@/components/ui/button';
 import { useProperty } from '@/hooks/use-data';
+import FeeBreakdown from '@/components/transparency/FeeBreakdown';
+import PropertyScorecardTeaser from '@/components/transparency/PropertyScorecardTeaser';
 import Link from 'next/link';
 import { FaArrowLeft } from 'react-icons/fa';
 
@@ -35,7 +37,19 @@ const PropertyView = ({ id }) => {
       <section className='bg-background'>
         <div className='container m-auto py-10 px-6'>
           <div className='grid grid-cols-1 md:grid-cols-70/30 w-full gap-6'>
-            <PropertyDetails property={property} />
+            <PropertyDetails
+              property={property}
+              extras={
+                <>
+                  <div className='mt-6'>
+                    <FeeBreakdown property={property} />
+                  </div>
+                  <div className='mt-6'>
+                    <PropertyScorecardTeaser propertyId={property._id} />
+                  </div>
+                </>
+              }
+            />
             <aside className='space-y-4'>
               <Button asChild size='lg' className='w-full'>
                 <Link href={`/apply?property=${property._id}`}>Apply for this property</Link>

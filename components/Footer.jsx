@@ -12,7 +12,13 @@ const Footer = () => {
         </Link>
         <ul className='flex flex-wrap justify-center gap-6 text-sm text-muted-foreground'>
           <li>
-            <Link href='/properties' className='transition-colors hover:text-primary'>
+            <Link href='/off-market' className='transition-colors hover:text-primary'>Off-market</Link>
+            </li>
+            <li>
+              <Link href='/sell' className='transition-colors hover:text-primary'>Net sheet</Link>
+            </li>
+            <li>
+              <Link href='/properties' className='transition-colors hover:text-primary'>
               Properties
             </Link>
           </li>
@@ -29,6 +35,11 @@ const Footer = () => {
           <li>
             <Link href='/privacy' className='transition-colors hover:text-primary'>
               Privacy Policy
+            </Link>
+          </li>
+          <li>
+            <Link href='/cost-data-sources' className='transition-colors hover:text-primary'>
+              Cost and neighborhood sources
             </Link>
           </li>
         </ul>

@@ -17,6 +17,10 @@ node --import ./supabase/tests/register.mjs supabase/tests/escrow.test.mjs
 node --import ./supabase/tests/register.mjs supabase/tests/sample-data.test.mjs
 node --import ./supabase/tests/register.mjs supabase/tests/property-data.test.mjs
 node --import ./supabase/tests/register.mjs supabase/tests/ai-workflows-rls.test.mjs
+node --import ./supabase/tests/register.mjs supabase/tests/renter-transparency.test.mjs
+node --import ./supabase/tests/register.mjs supabase/tests/offmarket.test.mjs
+node --import ./supabase/tests/register.mjs supabase/tests/costmap.test.mjs
+node --import ./supabase/tests/register.mjs supabase/tests/demo-rbs.test.mjs
 node --import ./supabase/tests/register.mjs supabase/tests/permits.test.mjs
 
 # apps-reviews assumes an empty database (it finds its fixtures by position), so it gets a fresh one.

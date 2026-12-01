@@ -8,6 +8,79 @@ secret rotation, incident or deploy-affecting change.
 
 ## Change log
 
+### 2026-11-30 (early morning, America/Chicago): Integration branch `renter-buyer-seller-tools`
+
+Merged `renter-transparency`, `offmarket-diy` and `cost-neighborhood` on top of PR #6 as one stacked pull request.
+Migrations renumbered so they are unique and sort after every remote migration: `20261130200000_renter_transparency.sql`,
+`20261130201000_offmarket_diy.sql`, `20261130202000_cost_neighborhood.sql`, plus `20261130203000_demo_mode_renter_buyer_seller.sql`
+(extends `private.delete_sample_org_rows` and `private.seed_demo_property_data` so `reset_demo_data()` clears and re-seeds
+labeled sample fees, a deposit ledger, a lease scan for Jordan, a scorecard link, off-market listings/criteria/match, a net sheet
+and cost inputs in the single sample org). **None of these are applied to remote Supabase.** Demo SQLite schema bumped once to v16.
+Lease-scan AI now uses the shared `lib/ai` gateway (duplicate AI_* env entries removed). Fixed `listDepositLedger` for Postgres
+(untyped `? IS NULL` parameter). Known follow-up: `lib/offmarket/rentcast.js` duplicates the property-data RentCast client.
+
+### 2026-11-30 (early morning, America/Chicago): All-in cost calculator and neighborhood layers
+
+Branch `cost-neighborhood` (worktree `/workspace/property-rental-costmap`), for the **next** pull request after PR #6. Commit is local only; this branch was not pushed. The migration was **not** applied to remote Supabase project `bfcnupmdawndkbarqvhq`.
+
+**Calculator.** Buyer and renter all-in monthly cost cards on each listing (`components/costmap/AllInCostCard.jsx`). Missouri is modeled from RSMo § 137.115 and 12 CSR 30-3.001: a sale does not reset assessed value; the first reassessment is the next odd-numbered year (year 2 if the closing is in an even year, year 3 if it is in an odd year). California, Florida, Texas and Illinois rules are cited and modeled at a high level. Year-1 tax prefers a current tax bill. A levy is used only when it is an official complete bill rate (City of St. Louis 2025 residential total $8.1867 per $100, Assessor PDF dated 16 October 2025) or a user-entered total rate. St. Louis County and St. Charles County have no single countywide rate in this table; the calculator will not invent one. Insurance uses a user quote when entered, otherwise the cited NAIC 2023 Missouri HO-3 ($1,589) or HO-4 ($173) statewide average. Electricity uses EIA Table 5A (2024, released 7 October 2025). Gas, water and trash are user/landlord overrides only (no invented averages). Roof reserve requires an entered replacement cost. HOA dues, special assessments and rental caps are landlord-entered, with optional document metadata.
+
+**Map layers.** `NeighborhoodMap` adds official overlays on the existing Mapbox map: FEMA NFHL flood zone, FEMA National Risk Index (tract), BTS 2022 transportation noise tiles, FAA airports, NTAD/FRA grade crossings, MoDOT AADT, EPA ECHO facilities, City of St. Louis permits and zoning, St. Louis County zoning, and St. Charles County permits when that GIS responds. Cut-through traffic is omitted (no verified dataset). FCC address-level coverage stays “not available” until `FCC_BDC_USERNAME` and `FCC_BDC_HASH` are set, and dead-zone alerts are labeled not verified.
+
+**Schema.** Migration `supabase/migrations/20261130202000_cost_neighborhood.sql`: reference tables (`property_tax_state_rules`, `county_levy_rates`, `insurance_premium_averages`, `utility_average_costs`), `property_cost_inputs`, `property_hoa_documents`, private `costmap_cache`, and a private `cost-neighborhood` storage bucket. Forced RLS, `(select auth.uid())` / private org helpers, stamp_org_id. Do not apply this file to the remote project from this branch.
+
+**Assistant.** New RLS-scoped tool `explain_all_in_cost` (property_id). Register after deploy with `scripts/setup-elevenlabs-tools.mjs`.
+
+**Docs.** Public catalog at `/cost-data-sources` (from `lib/costmap/sources.js`) and `docs/COST_AND_NEIGHBORHOOD_SOURCES.md`.
+
+**Env (all optional):** `EIA_API_KEY`, `FCC_BDC_USERNAME`, `FCC_BDC_HASH`, `FRA_GCIS_TOKEN`.
+
+**Tests.** `supabase/tests/costmap.test.mjs` (tax math, levy rules, amortization, roof reserve, org isolation, forced RLS, public reference reads) is wired into `supabase/tests/run.sh`.
+
+---
+
+
+### 2026-11-30 (early morning, America/Chicago): Off-market and DIY seller tools
+
+Branch `offmarket-diy` (next pull request, separate from PR #6). Migration `20261130201000_offmarket_diy.sql` is in the repo and has **not** been applied to Supabase project `bfcnupmdawndkbarqvhq`.
+
+**Net-sheet and walk-away calculator** (`/sell`). Sale price, mortgage payoff, negotiable commission (0% FSBO, percent, or flat fee), seller concessions, title/escrow (user-entered; no official default), recording fees (cited St. Louis County $26 + $3/page and St. Charles County $23 + $3/page, retrieved 30 November 2026), Missouri transfer tax $0 (Const. Art. X § 25), prorated taxes/HOA, repairs, Section 121 exclusion tests ($250k / $500k; depreciation after 6 May 1997 is not excluded), and optional bridge-loan cost. Rent-versus-sell projection over 1–10 years: user-entered or cached RentCast rent, vacancy, management, maintenance, capex, insurance, taxes, appreciation, 27.5-year depreciation, and unrecaptured § 1250 recapture on a later sale (max 25%). PDF export and a “not tax or legal advice” disclaimer. All assumptions are editable. Sources: `lib/offmarket/sources.js` and `docs/OFFMARKET.md`.
+
+**FSBO and Make Me Move** (`/off-market`). Owners post a public FSBO / for-rent-by-owner listing or a private Make Me Move price. Seekers save criteria; the app matches them. Direct in-app messaging, no agent routing. Contact details and private prices are visible only after both sides opt in. Anti-spam: rate limits, report/block, ownership verification (deed/document upload reviewed by a platform administrator). Fair Housing screening on listings and messages (no protected-class filters). Licensing note at `/off-market/licensing` and in `docs/OFFMARKET.md` (RSMo § 339.010.9(1) owner exemption; the platform does not act as a broker or take a contingent commission).
+
+**Schema.** Forced RLS, `(select auth.uid())`, org stamping, private helpers, audit triggers, `is_sample`. `offmarket_listing_terms` is visible only to the owner and to matched seekers after mutual consent.
+
+**Assistant.** Tools `estimate_my_net_proceeds` and `show_my_matches` (RLS-scoped). Register after deploy with `scripts/setup-elevenlabs-tools.mjs`.
+
+**Demo.** In-browser schema v14 seeds clearly labeled sample FSBO and Make Me Move listings, a seeker search, a proposed match, and a sample net-sheet.
+
+**Operator notes.** After the next PR is merged: apply the migration; set `organizations.is_operator = true` on the primary organization; optionally set `RENTCAST_API_KEY`; re-run the ElevenLabs tool setup.
+
+### 2026-11-30 (America/Chicago): Renter transparency and protection
+
+Branch `renter-transparency` (next pull request, **not** part of PR #6). Local commit only; this work is meant to rebase onto `production-readiness-dashboards` after the in-flight branches land. The migration has **not** been applied to Supabase project `bfcnupmdawndkbarqvhq`.
+
+**Scorecards.** Public pages at `/scorecards` and `/scorecards/[id]` show management-company / LLC scorecards: municipal code violations, case-level eviction filings, in-app maintenance response times, and in-app security deposit return history. Every metric has a source, methodology, window and as-of date. Missing or unverified sources display "No data" rather than an estimate. Entity-to-listing matches are explicit and reviewable (`proposed` until a manager confirms or rejects them). Landlords can dispute a metric and publish a response. Tract- or ZIP-level eviction statistics cannot be stored with an `entity_id`.
+
+**Open data.** Connector catalog in `data_sources`, documented in `docs/RENTER_TRANSPARENCY.md`. Live fetch is enabled only for the City of St. Louis Existing Structures inspections API, which returned JSON on 30 Nov 2026 at `https://www.stlcitypermits.com/API/HCES/GetExistingStructureInspections`. St. Louis County CivicData, Eviction Lab ETS (geographic context only), and Missouri Case.net (no bulk API) are catalogued and stay disabled or import-only. Managers can run `POST /api/scorecards/import`.
+
+**Fees.** Landlords itemize mandatory monthly add-ons, conditional monthly fees (for example pet rent), and one-time move-in costs at `/admin/fees`. Listings show base rent, total mandatory monthly, and total move-in cash. Saved listings have a comparison table. Application fees and refundability appear on the listing and on `/apply` before the renter submits.
+
+**Lease scanner.** `/lease-scan` accepts a PDF or DOCX (private `lease-scans` bucket, path `{user_id}/{scan_id}/…`). Text is extracted with `unpdf` and `mammoth`. A deterministic rules pass always runs; an optional model pass uses `AI_PROVIDER` / `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL` and only keeps excerpts that appear verbatim in the lease. Results are private to the uploader. The page states that the scan is not legal advice.
+
+**Deposits.** `/admin/deposits` is the in-app deposit ledger used for the deposit-return metric. Leases with no ledger row are omitted, not treated as a zero return.
+
+**Assistant.** New RLS-scoped tools `explain_my_lease_flags` and `compare_move_in_costs`, registered in `scripts/setup-elevenlabs-tools.mjs`.
+
+**Schema.** `supabase/migrations/20261130200000_renter_transparency.sql` (unapplied on the remote project). Forced RLS, `(select auth.uid())`, org ABAC, no PUBLIC execute. Sample entities and records are flagged `is_sample`. Demo SQLite schema is v16 (after integration).
+
+**Tests.** `supabase/tests/renter-transparency.test.mjs` is included in `supabase/tests/run.sh`. Local run on 30 Nov 2026 (America/Chicago): 33 RLS checks, 10 escrow checks, and 13 renter-transparency checks passed. `npm run lint` and `npm run build` passed (Next.js 15.5.29, 45 pages).
+
+**Docs.** `docs/RENTER_TRANSPARENCY.md` covers FCRA / defamation cautions, verified sources, and fee-disclosure law citations (FTC 16 CFR Part 464, Colorado HB 25-1090, California SB 478) without claiming those laws apply to a given listing.
+
+---
+
+
 ### 2026-11-30: Demo login labels, always-on assistant, live permits (PR #6)
 
 Branch `fixes-t35`, merged to `production-readiness-dashboards`. Entry written 2026-11-30 01:15 America/Chicago.
@@ -16,7 +89,7 @@ Branch `fixes-t35`, merged to `production-readiness-dashboards`. Entry written 2
 - The site assistant launcher is visible on every page. Root cause of the missing widget: it was still mounted in `app/layout.jsx` but `AgentChatLauncher` returned null unless `ELEVENLABS_API_KEY` and `ELEVENLABS_AGENT_ID` were both set, the visitor was signed in, and `DEMO_DATA` was false. Preview builds without `DATABASE_URL` turn `DEMO_DATA` on automatically, so the button disappeared. Signed-out visitors and unconfigured deploys now get a public FAQ mode plus a sign-in prompt. Live demo personas can use the ElevenLabs agent under RLS when the API key is present. `ELEVENLABS_AGENT_ID` falls back to the public id `agent_0501m8nffy4pec6bfr2rwapgmchb`. The API key is never exposed.
 - Building permits and zoning within a half mile now render on property and listing pages from official public GIS feeds (City of St. Louis permits and zoning, St. Louis County zoning, St. Charles County permits). St. Louis County building permits show “not available.” Lookups are server-side and cached in `private.permit_activity_cache` (RLS forced, service_role only). No API keys are required.
 
-Migration `20261130140000_permit_activity_cache` is additive.
+Migration `20261130071301_permit_activity_cache` is additive.
 
 ---
 
@@ -350,6 +423,8 @@ All are optional at build time. A missing key turns its feature off and is logge
 | `ELEVENLABS_API_KEY` / `ELEVENLABS_AGENT_ID` | ElevenLabs | Assistant | Server-only key; agent `agent_0501m8nffy4pec6bfr2rwapgmchb`. |
 | `ASSISTANT_TOOL_SECRET` | This app | Assistant tools that read the user's data | ≥ 32 chars. |
 | `SUPABASE_WEBHOOK_SECRET` | This app / Supabase | Database webhooks | ≥ 32 chars; same value as Vault `app_webhook_secret`. |
+| `RENTCAST_API_KEY` | RentCast | Cached long-term rent estimates for the rent-versus-sell calculator | Server-only. When unset, the user enters rent. |
+
 | `RENTCAST_API_KEY` / `RENTCAST_MONTHLY_LIMIT` | RentCast | Property facts and long-term rent estimates | Server-only. Cached responses are reused. Default monthly cap is 40. |
 | `HUD_USER_TOKEN` / `HUD_API_TOKEN` / `HUD_MONTHLY_LIMIT` | HUD User | Fair Market Rents and income limits by ZIP | Server-only Bearer token from huduser.gov. Official name is `HUD_USER_TOKEN`; `HUD_API_TOKEN` is an optional alias. Default monthly cap is 500. |
 | `WALKSCORE_API_KEY` / `WALKSCORE_MONTHLY_LIMIT` | Walk Score | Walk, transit and bike scores on listings | Server-only. Default monthly cap is 200. |

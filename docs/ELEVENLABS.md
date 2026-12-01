@@ -16,7 +16,8 @@ URLs / conversation tokens).
   1-hour HMAC (ASSISTANT_TOOL_SECRET) bound to the user and organization; the route runs the tool as that user
   under RLS and logs every call (`audit_log`, action ACCESS, table `assistant:<name>`).
   Tools: whoami, my_lease, my_balance, my_tickets, report_maintenance, portfolio_overview, open_work_orders,
-  vacancies.
+  vacancies, list_my_documents, my_project_milestones, explain_my_lease_flags, compare_move_in_costs, explain_all_in_cost,
+  estimate_my_net_proceeds, show_my_matches, plus the AI-workflow tools. Re-run `scripts/setup-elevenlabs-tools.mjs` after deploy.
 
 ## Setup
 1. Vercel env: `ELEVENLABS_API_KEY` (server-only, Agents access), `ELEVENLABS_AGENT_ID=agent_0501m8nffy4pec6bfr2rwapgmchb`,

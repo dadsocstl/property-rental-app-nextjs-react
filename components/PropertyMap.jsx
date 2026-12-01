@@ -14,7 +14,7 @@ const MAP_CONFIGURED = Boolean(MAPBOX_TOKEN && GEOCODING_KEY);
 
 if (GEOCODING_KEY) setDefaults({ key: GEOCODING_KEY, language: 'en', region: 'us' });
 
-const PropertyMap = ({ property }) => {
+const PropertyMap = ({ property, overlays = null }) => {
   const { street = '', city = '', state = '', zipcode = '' } = property?.location ?? {};
   const address = [street, city, state, zipcode].filter(Boolean).join(' ');
   const [coords, setCoords] = useState(null);
@@ -68,6 +68,7 @@ const PropertyMap = ({ property }) => {
       <Marker longitude={coords.lng} latitude={coords.lat} anchor='bottom'>
         <Image src={pin} alt={`Map pin for ${property?.name ?? 'this property'}`} width={40} height={40} />
       </Marker>
+      {overlays}
     </Map>
   );
 };
