@@ -7,6 +7,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 export async function resolve(specifier, context, next) {
   if (specifier === 'server-only') return { url: 'data:text/javascript,export {}', shortCircuit: true };
+  // next/* subpaths (next/server for after()) are CommonJS files without an exports map.
+  if (/^next\/[a-z-]+$/.test(specifier)) return next(`${specifier}.js`, context);
   if (specifier.startsWith('@/')) {
     const base = path.join(root, specifier.slice(2));
     const file = [base, `${base}.js`, `${base}.mjs`, path.join(base, 'index.js')].find((candidate) => existsSync(candidate) && statSync(candidate).isFile());

@@ -1,4 +1,7 @@
-import PropertyMap from '@/components/PropertyMap';
+import PermitActivityCard from '@/components/permits/PermitActivityCard';
+import NeighborhoodCard from '@/components/property-data/NeighborhoodCard';
+import AllInCostCard from '@/components/costmap/AllInCostCard';
+import NeighborhoodMap from '@/components/costmap/NeighborhoodMap';
 import {
   FaBath,
   FaBed,
@@ -8,7 +11,7 @@ import {
   FaTimes,
 } from 'react-icons/fa';
 
-const PropertyDetails = ({ property }) => {
+const PropertyDetails = ({ property, extras }) => {
   return (
     <main>
       <div className='bg-card p-6 rounded-lg shadow-md text-center md:text-left'>
@@ -59,6 +62,8 @@ const PropertyDetails = ({ property }) => {
         </div>
       </div>
 
+      {extras}
+
       <div className='bg-card p-6 rounded-lg shadow-md mt-6'>
         <h3 className='text-lg font-bold mb-6'>Description & Details</h3>
         <div className='flex justify-center gap-4 text-primary mb-4 text-xl space-x-9'>
@@ -90,9 +95,10 @@ const PropertyDetails = ({ property }) => {
           ))}
         </ul>
       </div>
-      <div className='bg-card p-6 rounded-lg shadow-md mt-6'>
-        <PropertyMap property={property} />
-      </div>
+      <NeighborhoodCard property={property} />
+      <AllInCostCard property={property} />
+      <PermitActivityCard property={property} />
+      <NeighborhoodMap property={property} />
     </main>
   );
 };

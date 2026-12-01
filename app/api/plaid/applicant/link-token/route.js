@@ -2,8 +2,10 @@ import { CountryCode, Products } from 'plaid/legacy';
 import { NextResponse } from 'next/server';
 import { handleRouteError, jsonError } from '@/lib/payment-input';
 import { getPlaid, isProductNotEnabled, linkCustomization, plaidErrorMessage } from '@/lib/plaid';
+import { ownDraft, validApplicationId } from '@/lib/server/application-verification';
 import { saveApplicantCheck } from '@/lib/server/plaid-items';
 import { rateLimit, requireCaller } from '@/lib/server/route-guard';
+import { livePlaidBlockedForDemo } from '@/lib/server/demo';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,6 +72,8 @@ export async function POST(request) {
 
   const { caller, response } = await requireCaller(request);
   if (response) return response;
+  const blocked = livePlaidBlockedForDemo(caller);
+  if (blocked) return blocked;
   const limited = await rateLimit(`plaid-applicant:${caller.key}`, { max: 15, windowSeconds: 600 });
   if (limited) return limited;
 
@@ -77,11 +81,16 @@ export async function POST(request) {
   // Signed-in applicants are identified by their account, never by an id the browser picks.
   const applicantId = caller.userId ?? body?.applicantId;
   const step = body?.step;
-  const applicant = {
-    firstName: text(body?.applicant?.firstName, 100),
-    lastName: text(body?.applicant?.lastName, 100),
-    email: text(body?.applicant?.email, 200),
-  };
+  // With a draft application the name and email Plaid checks against come from the saved application, not the
+  // browser, so the verified person is the person on the application.
+  const draft = await ownDraft(caller.userId, validApplicationId(body?.applicationId));
+  const applicant = draft
+    ? { firstName: draft.first_name, lastName: draft.last_name, email: draft.email ?? '' }
+    : {
+        firstName: text(body?.applicant?.firstName, 100),
+        lastName: text(body?.applicant?.lastName, 100),
+        email: text(body?.applicant?.email, 200),
+      };
 
   try {
     if (step === 'identity') {

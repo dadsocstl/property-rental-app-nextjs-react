@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { isDatabaseConfigured, sql, withService } from '@/lib/server/pg';
+import { dispatchDbEvent } from '@/lib/workflows/dispatch';
+import { runNow } from '@/lib/workflows/engine';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,11 +67,56 @@ async function handle(event) {
       return;
     }
     case 'applications': {
+      // Drafts never reach here (the triggers skip them). A draft becoming "new" is a submission: tell the org's
+      // admins and the landlord of the property, like a staff-entered application.
+      const submitted = record.status === 'new' && (type === 'INSERT' || oldStatus === 'draft');
+      if (submitted) {
+        const managers = await sql.query(
+          `SELECT DISTINCT m.user_id FROM public.memberships m
+           LEFT JOIN public.units u ON u.id = ? LEFT JOIN public.properties p ON p.id = u.property_id
+           WHERE m.org_id = ? AND (m.role = 'admin' OR (m.role = 'landlord' AND (p.owner = m.user_id OR p.id = ANY (m.property_ids))))`,
+          [record.unit_id ?? null, orgId]
+        );
+        for (const { user_id: userId } of managers) {
+          await notify(eventId, `manager:${userId}`, {
+            userId, orgId, kind: 'application', title: 'New rental application',
+            body: 'An applicant submitted an application. Review it under Applications.', link: '/admin/applications',
+          });
+        }
+        return;
+      }
       if (type === 'INSERT' || !['approved', 'declined'].includes(record.status)) return;
       await notify(eventId, 'applicant', {
-        userId: record.submitted_by, orgId, kind: 'application', title: `Application ${record.status}`,
-        body: 'There is an update on your rental application.', link: '/apply',
+        userId: record.submitted_by, orgId, kind: 'application', title: `Application ${record.status === 'declined' ? 'denied' : record.status}`,
+        body: 'There is an update on your rental application.', link: '/applications',
       });
+      return;
+    }
+    case 'reviews': {
+      // New or edited reviews wait for moderation; tell the platform moderators (no review text in notifications).
+      const moderators = await sql.query('SELECT user_id FROM public.platform_moderators');
+      for (const { user_id: userId } of moderators) {
+        await notify(eventId, `moderator:${userId}`, {
+          userId, orgId: null, kind: 'review', title: 'Review awaiting moderation', link: '/admin/reviews?tab=moderation',
+        });
+      }
+      return;
+    }
+    case 'review_disputes': {
+      const review = await sql.one(
+        'SELECT r.reviewer_id FROM public.review_disputes d JOIN public.reviews r ON r.id = d.review_id WHERE d.id = ?',
+        [record.id]
+      );
+      await notify(eventId, 'reviewer', {
+        userId: review?.reviewer_id, orgId: null, kind: 'review', title: 'A review you wrote was disputed',
+        body: 'A moderator will review the dispute. You can see it with your reviews.', link: '/admin/reviews',
+      });
+      const moderators = await sql.query('SELECT user_id FROM public.platform_moderators');
+      for (const { user_id: userId } of moderators) {
+        await notify(eventId, `moderator:${userId}`, {
+          userId, orgId: null, kind: 'review', title: 'Review dispute opened', link: '/admin/reviews?tab=moderation',
+        });
+      }
       return;
     }
     case 'leases': {
@@ -101,7 +148,12 @@ export async function POST(request) {
   if (!isDatabaseConfigured()) return NextResponse.json({ ok: true, skipped: 'no database' });
   try {
     await withService(() => handle(event));
-    return NextResponse.json({ ok: true });
+    // AI workflows (maintenance triage, payment follow-up): queued durably, run after the response.
+    const runs = await dispatchDbEvent(event);
+    if (runs.length) after(async () => {
+      for (const id of runs) await runNow(id).catch((error) => console.error('workflow run failed', id, error));
+    });
+    return NextResponse.json({ ok: true, runs: runs.length });
   } catch (error) {
     console.error('Supabase webhook failed', error);
     return NextResponse.json({ error: 'Handler failed' }, { status: 500 });

@@ -12,6 +12,7 @@ create table auth.users (
   email text unique,
   email_confirmed_at timestamptz,
   raw_user_meta_data jsonb default '{}'::jsonb,
+  raw_app_meta_data jsonb default '{}'::jsonb,
   created_at timestamptz default now()
 );
 create function auth.uid() returns uuid language sql stable as $$
@@ -40,3 +41,6 @@ create table if not exists net.requests (id bigserial primary key, url text, bod
 create or replace function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1000)
   returns bigint language sql as $$ insert into net.requests (url, body, headers) values (url, body, headers) returning id $$;
 create table if not exists auth.audit_log_entries (instance_id uuid, id uuid primary key default gen_random_uuid(), payload json, created_at timestamptz default now(), ip_address varchar(64) default '');
+
+grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
+grant select, insert, update, delete on storage.buckets to authenticated, service_role;

@@ -4,14 +4,17 @@ import { useSession } from '@/context/SessionContext';
 import { refreshDb } from '@/hooks/use-data';
 import { addPropertyWithImages as addProperty } from '@/lib/data';
 import { imagesFromForm, propertyFromForm } from '@/lib/property-form';
+import AddressLookupPanel from '@/components/property-data/AddressLookupPanel';
+import { enrichSavedProperty } from '@/lib/property-insights';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 const PropertyAddForm = () => {
   const { userId } = useSession();
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const formRef = useRef(null);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -21,6 +24,17 @@ const PropertyAddForm = () => {
       const property = propertyFromForm(formData);
       property.images = await imagesFromForm(formData);
       const id = await addProperty(userId, property);
+      try {
+        await enrichSavedProperty(id, {
+          ...property.location,
+          type: property.type,
+          beds: property.beds,
+          baths: property.baths,
+          square_feet: property.square_feet,
+        });
+      } catch (error) {
+        console.warn('Property data enrichment skipped', error);
+      }
       await refreshDb();
       toast.success('Property added');
       router.push(`/properties/${id}`);
@@ -31,7 +45,7 @@ const PropertyAddForm = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form ref={formRef} onSubmit={handleSubmit}>
       <h2 className='text-3xl text-center font-semibold mb-6'>Add Property</h2>
 
       <div className='mb-4'>
@@ -115,6 +129,8 @@ const PropertyAddForm = () => {
           placeholder='Zipcode'
         />
       </div>
+
+      <AddressLookupPanel formRef={formRef} />
 
       <div className='mb-4 flex flex-wrap'>
         <div className='w-full sm:w-1/3 pr-2'>

@@ -33,9 +33,9 @@ export default function AgentChatLauncher() {
     setOpen((value) => !value);
   };
 
-  // Hidden until the server has ELEVENLABS_API_KEY and ELEVENLABS_AGENT_ID, and only for signed-in live
-  // accounts: the assistant answers from the user's own data, so it needs to know who is asking.
-  if (!config?.enabled || DEMO_DATA || !session?.user) return null;
+  // Always visible. Live ElevenLabs conversations need a signed-in (including demo persona) user, the
+  // server-only API key, and a real auth session — not the in-browser sample-data fallback.
+  const live = Boolean(config?.live && session?.user && !DEMO_DATA);
 
   return (
     <>
@@ -47,7 +47,7 @@ export default function AgentChatLauncher() {
             open ? 'flex' : 'hidden'
           )}
         >
-          <AgentChatPanel onClose={() => setOpen(false)} />
+          <AgentChatPanel onClose={() => setOpen(false)} mode={live ? 'live' : 'faq'} liveConfigured={Boolean(config?.live)} />
         </section>
       ) : null}
 

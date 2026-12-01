@@ -1,15 +1,19 @@
 'use client';
 
+import AddressLookupPanel from '@/components/property-data/AddressLookupPanel';
+import NeighborhoodCard from '@/components/property-data/NeighborhoodCard';
 import { useSession } from '@/context/SessionContext';
 import { refreshDb } from '@/hooks/use-data';
 import { updateProperty } from '@/lib/data';
 import { propertyFromForm } from '@/lib/property-form';
 import { useRouter } from 'next/navigation';
+import { useRef } from 'react';
 import { toast } from 'react-toastify';
 
 const PropertyEditForm = ({ property }) => {
   const { userId } = useSession();
   const router = useRouter();
+  const formRef = useRef(null);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -24,7 +28,7 @@ const PropertyEditForm = ({ property }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form ref={formRef} onSubmit={handleSubmit}>
       <h2 className='text-3xl text-center font-semibold mb-6'>Edit Property</h2>
 
       <div className='mb-4'>
@@ -115,6 +119,9 @@ const PropertyEditForm = ({ property }) => {
           defaultValue={property.location.zipcode}
         />
       </div>
+
+      <AddressLookupPanel formRef={formRef} />
+      <NeighborhoodCard property={property} />
 
       <div className='mb-4 flex flex-wrap'>
         <div className='w-full sm:w-1/3 pr-2'>

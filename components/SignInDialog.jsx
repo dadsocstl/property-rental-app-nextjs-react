@@ -1,5 +1,6 @@
 'use client';
 
+import DemoTryCards from '@/components/DemoTryCards';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -11,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { DEMO_LOGIN_ENABLED } from '@/lib/demo';
 import { DEV_ACCOUNTS, DEV_BYPASS } from '@/lib/dev';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { cn } from '@/lib/utils';
@@ -42,7 +44,7 @@ const LegalLinks = () => (
   </>
 );
 
-const SignInDialog = ({ open, onOpenChange, onSubmit, live = false }) => {
+const SignInDialog = ({ open, onOpenChange, onSubmit, onDemo, live = false }) => {
   const [mode, setMode] = useState('password');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -53,6 +55,11 @@ const SignInDialog = ({ open, onOpenChange, onSubmit, live = false }) => {
     setError('');
     setNotice('');
     try {
+      if (credentials?.mode === 'demo') {
+        await onDemo(credentials.persona || credentials.role);
+        onOpenChange(false);
+        return true;
+      }
       const result = await onSubmit(credentials);
       if (result?.needsConfirmation) setNotice('Check your inbox and open the confirmation link to finish signing up.');
       if (result?.sent) {
@@ -103,6 +110,12 @@ const SignInDialog = ({ open, onOpenChange, onSubmit, live = false }) => {
               : 'Demo mode: your profile, listings, bookmarks and messages are stored in a database in this browser.'}
           </DialogDescription>
         </DialogHeader>
+
+        {live && DEMO_LOGIN_ENABLED && onDemo && (
+          <div className='rounded-lg border border-primary/40 bg-primary/5 p-3'>
+            <DemoTryCards onPick={(persona) => submit({ mode: 'demo', persona })} />
+          </div>
+        )}
 
         {DEV_BYPASS && (
           <div className='flex flex-col gap-2 rounded-lg border border-dashed border-primary/60 p-3'>

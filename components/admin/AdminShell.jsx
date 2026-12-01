@@ -16,11 +16,20 @@ export const ADMIN_NAV = [
   { href: '/admin/vacancies', label: 'Vacancies', icon: 'door-open' },
   { href: '/admin/rent', label: 'Rent ledger', icon: 'receipt' },
   { href: '/admin/leases', label: 'Leases', icon: 'file-signature' },
+  { href: '/admin/documents', label: 'Documents', icon: 'folder' },
+  { href: '/admin/renewals', label: 'Renewals', icon: 'calendar' },
   { href: '/admin/tenants', label: 'Tenants', icon: 'users' },
   { href: '/admin/units', label: 'Units', icon: 'apartment' },
   { href: '/admin/maintenance', label: 'Maintenance', icon: 'wrench-simple' },
+  { href: '/admin/escrow', label: 'Escrow', icon: 'hand-holding-usd' },
+  { href: '/admin/fees', label: 'Listing fees', icon: 'label' },
+  { href: '/admin/scorecards', label: 'Scorecards', icon: 'chart-histogram' },
+  { href: '/admin/deposits', label: 'Deposits', icon: 'bank' },
   { href: '/admin/applications', label: 'Applications', icon: 'clipboard-list' },
+  { href: '/admin/reviews', label: 'Reviews', icon: 'star' },
+  { href: '/admin/off-market', label: 'Off-market', icon: 'handshake' },
   { href: '/admin/landlords', label: 'Landlords', icon: 'user' },
+  { href: '/admin/automation', label: 'Automation', icon: 'robot' },
 ];
 
 function AdminGate({ children }) {

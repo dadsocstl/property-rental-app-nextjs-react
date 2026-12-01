@@ -4,6 +4,7 @@ import { jsonError } from '@/lib/payment-input';
 import { canMintToolTokens, mintToolToken } from '@/lib/server/assistant-token';
 import { conversationToken, isElevenLabsConfigured, signedUrl } from '@/lib/server/elevenlabs';
 import { sql, withUser } from '@/lib/server/pg';
+import { isDemoClaims } from '@/lib/server/demo';
 import { rateLimit, requireCaller } from '@/lib/server/route-guard';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,9 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(request) {
   if (!isElevenLabsConfigured()) return jsonError('The assistant is not set up yet', 503);
-  if (DEMO_DATA) return jsonError('Sign in to a live account to use the assistant', 401);
+  // In-browser sample data (DEMO_DATA) has no real Supabase user for RLS-scoped tools.
+  // Live demo personas (Demo Landlord / Demo Tenant / Demo Contractor) use real auth and are allowed.
+  if (DEMO_DATA) return jsonError('Sign in to a live or demo account to use the assistant', 401);
   const { caller, response } = await requireCaller(request);
   if (response) return response;
   const limited = await rateLimit(`elevenlabs:${caller.userId}`, { max: 12, windowSeconds: 600 });
@@ -38,6 +41,7 @@ export async function POST(request) {
       user_name: String(context?.username ?? 'there').slice(0, 60),
       user_role: context?.role ?? 'user',
       org_name: context?.org_name ?? 'Timeless Carat Properties',
+      is_demo: isDemoClaims(caller.claims) ? 'true' : 'false',
       tool_token: canMintToolTokens() ? mintToolToken({ sub: caller.userId, email: caller.email, org: context?.org_id }) : '',
     };
     const credential = body?.mode === 'voice' ? { conversationToken: await conversationToken() } : { signedUrl: await signedUrl() };

@@ -3,6 +3,7 @@ import { DEMO_DATA } from '@/lib/dev';
 import { handleRouteError, jsonError } from '@/lib/payment-input';
 import { amountToCollect, payableCharge, recordAttempt } from '@/lib/server/rent-payments';
 import { rateLimit, requireCaller } from '@/lib/server/route-guard';
+import { isDemoClaims, simulateDemoRentPayment, stripeIsLive } from '@/lib/server/demo';
 import { getStripe } from '@/lib/stripe';
 
 export const dynamic = 'force-dynamic';
@@ -14,8 +15,6 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(request) {
   if (DEMO_DATA) return jsonError('Online payments are turned off in demo mode', 503);
-  const stripe = getStripe();
-  if (!stripe) return jsonError('Online payments are not configured', 503);
   const { caller, response } = await requireCaller(request);
   if (response) return response;
   const limited = await rateLimit(`stripe-checkout:${caller.key}`, { max: 10, windowSeconds: 600 });
@@ -30,6 +29,13 @@ export async function POST(request) {
     if (charge.balance_cents < 100) return jsonError('This charge has nothing left to pay');
     const amountCents = amountToCollect(charge, body?.amountCents);
     if (amountCents === null) return jsonError('Pay between $1.00 and the balance on this charge');
+
+    const stripe = getStripe();
+    if (isDemoClaims(caller.claims) && (!stripe || stripeIsLive())) {
+      const simulated = await simulateDemoRentPayment({ claims: caller.claims, chargeId: charge.id, amountCents });
+      return NextResponse.json(simulated);
+    }
+    if (!stripe) return jsonError('Online payments are not configured', 503);
 
     const metadata = { chargeId: String(charge.id), period: charge.period, profileId: caller.userId };
     const session = await stripe.checkout.sessions.create({
