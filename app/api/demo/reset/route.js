@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { demoOrgId, isDemoClaims, resetDemoData } from '@/lib/server/demo';
 import { jsonError } from '@/lib/payment-input';
-import { isServerAdminEmail } from '@/lib/server/admin-emails';
+import { isPlatformAdminEmail } from '@/lib/server/admin-emails';
 import { preferredOrgId } from '@/lib/server/org';
 import { sql, withUser } from '@/lib/server/pg';
 import { requireCaller } from '@/lib/server/route-guard';
@@ -13,7 +13,7 @@ export async function POST(request) {
   const { caller, response } = await requireCaller(request);
   if (response) return response;
 
-  let allowed = isDemoClaims(caller.claims) || isServerAdminEmail(caller.email);
+  let allowed = isDemoClaims(caller.claims) || (await isPlatformAdminEmail(caller.email));
   if (!allowed) {
     const demoId = await demoOrgId();
     const role = await withUser(

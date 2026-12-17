@@ -43,7 +43,7 @@ export default function AgentChatLauncher() {
         <section
           aria-label='Virtual assistant'
           className={cn(
-            'fixed bottom-20 right-4 z-50 h-[min(36rem,calc(100dvh-6.5rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl',
+            'fixed bottom-20 right-4 z-[45] h-[min(36rem,calc(100dvh-6.5rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl',
             open ? 'flex' : 'hidden'
           )}
         >
@@ -56,7 +56,7 @@ export default function AgentChatLauncher() {
         size='lg'
         onClick={toggle}
         aria-expanded={open}
-        className='fixed bottom-4 right-4 z-50 shadow-xl'
+        className='fixed bottom-4 right-4 z-[45] shadow-xl'
       >
         {open ? <X aria-hidden='true' /> : <MessageSquare aria-hidden='true' />}
         {open ? 'Close' : 'Ask our assistant'}

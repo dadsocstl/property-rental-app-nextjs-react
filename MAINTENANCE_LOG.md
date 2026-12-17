@@ -8,6 +8,14 @@ secret rotation, incident or deploy-affecting change.
 
 ## Change log
 
+### 2026-12-17 (America/Chicago) — Follow-up: DB-backed admins, strict OIDC, wireframe layout, Escrow hub & Plaid/Stripe wiring
+
+- **DB-backed platform admins**: Added schema-only migration `supabase/migrations/20261217160000_platform_admins.sql` (`public.platform_admins` with forced RLS + `private.is_platform_admin(text)`), applied to Supabase `bfcnupmdawndkbarqvhq`, and seeded the primary admin directly in the database (zero admin emails hardcoded in git or app code). Wired `lib/server/admin-emails.js`, `lib/server/org-bootstrap.js`, `lib/actions/custom-reviews.js`, and `app/api/demo/reset/route.js` to check `public.platform_admins`.
+- **GitLab OIDC hardening**: Updated `lib/server/oidc.js` to require `email_verified === true` strictly (never defaulting missing/false claims to verified) while permitting all verified `git.alethelabs.dev` accounts and any `@dadsoc.com` email domain.
+- **`demo-reset` safety audit**: Verified `public.reset_demo_data()` and `private.delete_sample_org_rows(p_org)` in Postgres — `anon` and `authenticated` have no EXECUTE privilege, and the function strictly targets only `is_sample = true` (`timeless-carat-sample`) and `private.demo_personas`, leaving production organizations and users untouched.
+- **Wireframe UI layout system**: Added deterministic wireframe primitives (`components/layout/Wireframe.jsx`), explicit z-index layer tokens (`assets/styles/globals.css`), bottom clearance on `<main>` so the floating assistant (`z-[45]`) never overlaps page content or footer controls, responsive `Navbar` containment, `AdminShell` `minmax(0,1fr)` grid, and narrow-viewport badge overflow guards on `PropertyCard`.
+- **Escrow + Plaid + Stripe unification**: Added top-level `/escrow` hub (`app/escrow/page.jsx`), added `Escrow` to the primary `Navbar`, added `/api/integrations/status`, and mounted `IntegrationsStatusPanel` on `/escrow` and `/admin` linking directly to Contractor Escrow (`/admin/escrow`, `/contractor`), Plaid (`/apply`, `/renter`), Stripe (`/renter`, `/admin/rent`), and AletheLabs SSO.
+
 ### 2026-12-17 (America/Chicago): Production readiness checklist, git.alethelabs.dev OIDC auth, and Awwwards Phase 1 foundation
 
 **Production deployment status & checklist.**

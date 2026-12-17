@@ -52,7 +52,7 @@ const MainLayout = ({ children }) => {
         <AuthProvider>
           <DemoBanner />
           <Navbar />
-          <main id='main-content' className='flex-1'>
+          <main id='main-content' className='min-w-0 flex-1 pb-24'>
             {children}
           </main>
           <Footer />

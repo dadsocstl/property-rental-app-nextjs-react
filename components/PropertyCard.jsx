@@ -21,8 +21,8 @@ const PropertyCard = ({ property }) => {
           sizes='(min-width: 768px) 33vw, 100vw'
           className='object-cover transition-transform duration-700 ease-out group-hover:scale-105'
         />
-        <Badge className='absolute left-3 top-3 bg-background/85 text-foreground backdrop-blur'>{property.type}</Badge>
-        <div className='absolute bottom-3 right-3 rounded-full bg-primary px-4 py-1.5 font-display font-bold text-primary-foreground'>
+        <Badge className='absolute left-3 top-3 max-w-[calc(100%-1.5rem)] truncate bg-background/85 text-foreground backdrop-blur'>{property.type}</Badge>
+        <div className='absolute bottom-3 right-3 max-w-[calc(100%-1.5rem)] truncate rounded-full bg-primary px-4 py-1.5 font-display font-bold text-primary-foreground shadow-md'>
           {rate.amount}
           <span className='text-sm font-medium'>{rate.unit}</span>
         </div>
