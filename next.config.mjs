@@ -42,8 +42,8 @@ const securityHeaders = [
     value: 'camera=(self "https://cdn.plaid.com"), microphone=(self), geolocation=(), payment=(self "https://js.stripe.com"), usb=(), interest-cohort=()',
   },
   { key: 'X-DNS-Prefetch-Control', value: 'on' },
-  // Report-only until it has been verified against live Stripe/Plaid/Mapbox keys; see MAINTENANCE_LOG.md.
-  { key: 'Content-Security-Policy-Report-Only', value: csp },
+  // Enforced CSP (Pass 2): covers self, Supabase, git.alethelabs.dev, Stripe, Plaid, Mapbox, ElevenLabs.
+  { key: 'Content-Security-Policy', value: csp },
 ];
 
 /** @type {import('next').NextConfig} */

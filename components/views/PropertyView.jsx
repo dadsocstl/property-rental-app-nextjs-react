@@ -26,7 +26,7 @@ const PropertyView = ({ id }) => {
 
   return (
     <>
-      <PropertyHeaderImage image={property.images[0]} />
+      <PropertyHeaderImage image={property.images[0]} property={property} />
       <section>
         <div className='container m-auto py-6 px-6'>
           <Link href='/properties' className='text-primary hover:text-accent flex items-center'>
@@ -36,7 +36,7 @@ const PropertyView = ({ id }) => {
       </section>
       <section className='bg-background'>
         <div className='container m-auto py-10 px-6'>
-          <div className='grid grid-cols-1 md:grid-cols-70/30 w-full gap-6'>
+          <div className='grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] w-full gap-8 [&>*]:min-w-0'>
             <PropertyDetails
               property={property}
               extras={

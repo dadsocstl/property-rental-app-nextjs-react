@@ -1,6 +1,7 @@
 'use client';
 
 import { BrandLockup } from '@/components/BrandLogo';
+import { openCommandPalette } from '@/components/CommandPalette';
 import profileDefault from '@/assets/images/profile.png';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,7 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useSession } from '@/context/SessionContext';
 import { cn } from '@/lib/utils';
-import { Bell, Bookmark, Building2, ClipboardList, FileSearch, Folder, HardHat, IdCard, LogOut, Menu, Plus, User, UserRoundCog, Wallet, X } from 'lucide-react';
+import { Bell, Bookmark, Search, Building2, ClipboardList, FileSearch, Folder, HardHat, IdCard, LogOut, Menu, Plus, User, UserRoundCog, Wallet, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -37,13 +38,33 @@ const Navbar = () => {
   const router = useRouter();
   const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => setIsMobileMenuOpen(false), [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setIsMobileMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isMobileMenuOpen]);
 
   const links = NAV_LINKS.filter((link) => !link.auth || session);
 
   return (
-    <header className='sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-md'>
+    <header className={cn(
+        'sticky top-0 z-40 border-b transition-all duration-300',
+        scrolled
+          ? 'border-border/80 bg-background/95 shadow-lg shadow-black/25 backdrop-blur-xl'
+          : 'border-border/40 bg-background/75 backdrop-blur-md'
+      )}>
       <nav className='container flex h-20 items-center justify-between gap-4' aria-label='Main'>
         <div className='flex min-w-0 items-center gap-6 lg:gap-8'>
           <Link href='/' className='flex shrink-0 items-center rounded-lg'>
@@ -67,7 +88,17 @@ const Navbar = () => {
           </ul>
         </div>
 
-        <div className='flex items-center gap-2'>
+        <div className='flex shrink-0 items-center gap-2'>
+          <button
+            type='button'
+            onClick={openCommandPalette}
+            aria-label='Quick search (Command K)'
+            className='inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+          >
+            <Search className='size-3.5 text-primary' aria-hidden='true' />
+            <span className='hidden sm:inline'>Search</span>
+            <kbd className='hidden rounded border border-border/70 bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground md:inline'>⌘K</kbd>
+          </button>
           {isDevBypass && (
             <span className='hidden rounded-full border border-dashed border-primary/70 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary lg:inline'>
               Dev mode
@@ -210,7 +241,7 @@ const Navbar = () => {
       </nav>
 
       {isMobileMenuOpen && (
-        <div id='mobile-menu' className='border-t border-border/60 lg:hidden'>
+        <div id='mobile-menu' className='fixed inset-x-0 bottom-0 top-20 z-40 overflow-y-auto border-t border-border/60 bg-background/95 backdrop-blur-xl lg:hidden'>
           <ul className='container flex flex-col gap-1 py-4'>
             {links.map((link) => (
               <li key={link.href}>
