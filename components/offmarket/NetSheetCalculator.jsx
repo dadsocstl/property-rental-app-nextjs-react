@@ -1,13 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { pdf } from '@react-pdf/renderer';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Disclaimer from '@/components/offmarket/Disclaimer';
 import SourcesList from '@/components/offmarket/SourcesList';
-import NetSheetPdf from '@/components/offmarket/NetSheetPdf';
 import { computeNetSheet, dollars, defaultNetSheetInput } from '@/lib/offmarket/net-sheet';
 import { computeRentVsSell, defaultRentVsSellInput } from '@/lib/offmarket/rent-vs-sell';
 import { lookupRentEstimate, saveScenario, rentCastStatus } from '@/lib/offmarket';
@@ -181,6 +179,10 @@ export default function NetSheetCalculator() {
   const projection = useMemo(() => computeRentVsSell(rentInput, sheetInput), [rentInput, sheetInput]);
 
   async function downloadPdf() {
+    const [{ pdf }, { default: NetSheetPdf }] = await Promise.all([
+      import('@react-pdf/renderer'),
+      import('@/components/offmarket/NetSheetPdf'),
+    ]);
     const blob = await pdf(
       <NetSheetPdf
         sheet={sheet}

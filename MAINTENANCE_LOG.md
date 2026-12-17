@@ -8,6 +8,14 @@ secret rotation, incident or deploy-affecting change.
 
 ## Change log
 
+### 2026-12-17 (America/Chicago) — Pass 3: PR #9 live, Neighborhood Guides, Lease Scan showcase, Core Web Vitals splitting & Drive sync
+
+- **PR #9 merged & deployed live**: Merged `prod-awwwards-pass2` into `main` (`c3c32c8`), Vercel deployment `dpl_2ae4WcTUBritejtYDtRt65jVSUc2` READY with enforced `Content-Security-Policy`, 200 on all routes, and 0 runtime errors.
+- **St. Louis Neighborhood Guides (`/neighborhoods`)**: Added editorial guides for Central West End (63108), Tower Grove South (63116), Cherokee Street & Benton Park (63118), and Lafayette Square & Soulard (63104) with live data-source readiness badges (FEMA NFHL public live, Walk Score & HUD FMR key status — zero invented scores). Linked in `CommandPalette` and `Footer`.
+- **Interactive Before-and-After Lease Scan Showcase**: Added `components/transparency/LeaseScanShowcase.jsx` on the homepage with clearly labeled illustrative examples (Hidden Monthly Fees, Auto-Renewal Trap, Deposit Return Rules), accessible tablist controls, and direct CTA to `/lease-scan`.
+- **Core Web Vitals & WCAG AA polish**: Dynamically imported `@react-pdf/renderer` + `NetSheetPdf` on click in `NetSheetCalculator.jsx` (slashing `/sell` initial JS bundle weight) and dynamically imported `PropertyImages` in `PropertyView.jsx`. Verified WCAG AA focus-visible rings, zero CLS aspect containers, and 0 overlaps across all routes/viewports.
+- **Remaining external-key / user-decision items**: Supabase Dashboard Leaked Password Protection; Stripe live keys + `STRIPE_WEBHOOK_SECRET`; Plaid `PLAID_ENV=production` + `PLAID_TOKEN_ENCRYPTION_KEY` + `PLAID_IDV_TEMPLATE_ID`; Mapbox / Google Geocoding / RentCast / HUD / Walk Score / USPS / Resend / Twilio / AI keys; legal review of `/terms`, `/privacy`, and FCRA tenant reviews.
+
 ### 2026-12-17 (America/Chicago) — Pass 2: Production hardening (env, FK indexes, CSP), Awwwards Pass 2 & Google Drive sync
 
 - **Vercel production env vars**: Set `NEXT_PUBLIC_SITE_URL=https://timeless.alethelabs.io`, generated and stored `ASSISTANT_TOOL_SECRET` (`sensitive`) and `SUPABASE_WEBHOOK_SECRET` (`sensitive`) on `dadsocs-projects/property-rental`.
