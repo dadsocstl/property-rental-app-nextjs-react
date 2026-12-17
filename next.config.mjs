@@ -21,13 +21,13 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${supabaseOrigins} https://api.stripe.com https://*.plaid.com https://api.mapbox.com https://events.mapbox.com https://maps.googleapis.com https://api.elevenlabs.io https://*.elevenlabs.io wss://api.elevenlabs.io wss://*.elevenlabs.io https://*.livekit.cloud wss://*.livekit.cloud https://vitals.vercel-insights.com https://tiles.arcgis.com https://*.arcgis.com`,
+  `connect-src 'self' ${supabaseOrigins} https://api.stripe.com https://*.plaid.com https://api.mapbox.com https://events.mapbox.com https://maps.googleapis.com https://api.elevenlabs.io https://*.elevenlabs.io wss://api.elevenlabs.io wss://*.elevenlabs.io https://*.livekit.cloud wss://*.livekit.cloud https://vitals.vercel-insights.com https://tiles.arcgis.com https://*.arcgis.com https://git.alethelabs.dev`,
   "frame-src 'self' blob: https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://cdn.plaid.com https://*.plaid.com",
   "worker-src 'self' blob:",
   "media-src 'self' blob: data: https://*.elevenlabs.io",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://git.alethelabs.dev",
   "frame-ancestors 'none'",
 ].join('; ');
 
@@ -59,7 +59,7 @@ const nextConfig = {
     remotePatterns: supabaseUrl
       ? [{ protocol: 'https', hostname: supabaseUrl.hostname, pathname: '/storage/v1/object/public/**' }]
       : [],
-    formats: ['image/webp'],
+    formats: ['image/avif', 'image/webp'],
     dangerouslyAllowSVG: false,
   },
   async headers() {

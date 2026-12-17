@@ -11,14 +11,14 @@ const FeaturedPropertyCard = ({ property }) => {
   const terms = ['nightly', 'weekly', 'monthly'].filter((term) => property.rates[term]);
 
   return (
-    <article className='flex flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground md:flex-row'>
+    <article className='luxury-card group flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card text-card-foreground hover:border-primary/80 md:flex-row'>
       <div className='relative aspect-[4/3] md:aspect-auto md:w-2/5'>
         <Image
           src={property.images[0]}
           alt={property.name}
           fill
           sizes='(min-width: 768px) 25vw, 100vw'
-          className='object-cover'
+          className='object-cover transition-transform duration-700 ease-out group-hover:scale-105'
         />
       </div>
       <div className='flex flex-1 flex-col gap-4 p-6'>

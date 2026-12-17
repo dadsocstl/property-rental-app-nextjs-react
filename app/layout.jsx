@@ -7,7 +7,8 @@ import DemoBanner from '@/components/DemoBanner';
 import Navbar from '@/components/Navbar';
 import { SITE_NAME, getSiteUrl } from '@/lib/site';
 import { Analytics } from '@vercel/analytics/next';
-import { Inter, Space_Grotesk } from 'next/font/google';
+import ScrollProgress from '@/components/motion/ScrollProgress';
+import { Cormorant_Garamond, Inter, Space_Grotesk } from 'next/font/google';
 import '@flaticon/flaticon-uicons/css/regular/rounded.css';
 import 'photoswipe/dist/photoswipe.css';
 import { ToastContainer } from 'react-toastify';
@@ -15,6 +16,7 @@ import 'react-toastify/dist/ReactToastify.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 const display = Space_Grotesk({ subsets: ['latin'], variable: '--font-display', display: 'swap' });
+const serif = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '500', '600', '700'], style: ['normal', 'italic'], variable: '--font-serif', display: 'swap' });
 
 const description =
   'Browse, bookmark and list rental properties: apartments, cabins, lofts and homes for short or long stays.';
@@ -38,7 +40,7 @@ export const viewport = {
 
 const MainLayout = ({ children }) => {
   return (
-    <html lang='en' className={`${inter.variable} ${display.variable} bg-background`}>
+    <html lang='en' className={`${inter.variable} ${display.variable} ${serif.variable} bg-background`}>
       <body className='flex min-h-screen flex-col'>
         <a
           href='#main-content'
@@ -46,6 +48,7 @@ const MainLayout = ({ children }) => {
         >
           Skip to content
         </a>
+        <ScrollProgress />
         <AuthProvider>
           <DemoBanner />
           <Navbar />

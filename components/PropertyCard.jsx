@@ -11,7 +11,7 @@ const PropertyCard = ({ property }) => {
   return (
     <Link
       href={`/properties/${property._id}`}
-      className='group flex flex-col overflow-hidden rounded-2xl border bg-card text-card-foreground transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+      className='luxury-card group flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card text-card-foreground hover:border-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
     >
       <div className='relative aspect-[4/3] overflow-hidden'>
         <Image
@@ -31,7 +31,7 @@ const PropertyCard = ({ property }) => {
       <div className='flex flex-1 flex-col gap-4 p-5'>
         <div className='flex items-start justify-between gap-3'>
           <h3 className='font-display text-xl font-semibold leading-snug'>{property.name}</h3>
-          <ArrowUpRight className='size-5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary' />
+          <ArrowUpRight className='size-5 shrink-0 text-muted-foreground transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary' />
         </div>
         <p className='flex items-center gap-1.5 text-sm text-accent'>
           <MapPin className='size-4' />

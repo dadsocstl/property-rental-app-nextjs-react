@@ -29,7 +29,14 @@ export function SessionProvider({ children }) {
       setNextPath(params.get('next'));
       setIsSignInOpen(true);
     }
-    if (params.get('auth_error')) toast.error('That sign-in link is invalid or has expired. Request a new one.');
+    const authErr = params.get('auth_error');
+    if (authErr) {
+      toast.error(
+        authErr.startsWith('oidc')
+          ? 'AletheLabs SSO sign-in could not be completed. Please try again.'
+          : 'That sign-in link is invalid or has expired. Request a new one.'
+      );
+    }
     if (params.get('signin') || params.get('auth_error')) {
       ['signin', 'next', 'auth_error'].forEach((key) => params.delete(key));
       const query = params.toString();
@@ -156,7 +163,7 @@ export function SessionProvider({ children }) {
   return (
     <SessionContext.Provider value={value}>
       {children}
-      <SignInDialog open={isSignInOpen} onOpenChange={setIsSignInOpen} onSubmit={signIn} onDemo={signInDemo} live={LIVE_AUTH} />
+      <SignInDialog open={isSignInOpen} onOpenChange={setIsSignInOpen} onSubmit={signIn} onDemo={signInDemo} live={LIVE_AUTH} nextPath={nextPath} />
     </SessionContext.Provider>
   );
 }
