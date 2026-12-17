@@ -8,6 +8,18 @@ secret rotation, incident or deploy-affecting change.
 
 ## Change log
 
+### 2026-12-17 (America/Chicago) — Pass 2: Production hardening (env, FK indexes, CSP), Awwwards Pass 2 & Google Drive sync
+
+- **Vercel production env vars**: Set `NEXT_PUBLIC_SITE_URL=https://timeless.alethelabs.io`, generated and stored `ASSISTANT_TOOL_SECRET` (`sensitive`) and `SUPABASE_WEBHOOK_SECRET` (`sensitive`) on `dadsocs-projects/property-rental`.
+- **Supabase performance advisors**: Created and applied `supabase/migrations/20261217170000_index_foreign_keys.sql` adding covering indexes for all 54 unindexed foreign keys across `public.*`. Re-ran `get_advisors(performance)`: `unindexed_foreign_keys` reduced from **54 to 0**. (`unused_index` is expected on a newly seeded low-traffic database; `multiple_permissive_policies` left intact to preserve SRG-tested RLS policy isolation.)
+- **Enforced Content-Security-Policy**: Promoted `Content-Security-Policy-Report-Only` to enforcing `Content-Security-Policy` in `next.config.mjs` with verified origins for `self`, Supabase, `git.alethelabs.dev`, Stripe, Plaid, Mapbox, and ElevenLabs.
+- **Awwwards Pass 2 upgrades**:
+  - Full-width architectural editorial header + specs strip (`PropertyHeaderImage.jsx`, `PropertyView.jsx`) and accessible keyboard-navigable lightbox gallery (`PropertyImages.jsx`: `Escape`, `ArrowLeft`, `ArrowRight`, counter, thumbnail strip).
+  - Scroll-reactive frosted `Navbar` + full-screen `<lg` mobile overlay menu + global `⌘K` quick search & command palette (`CommandPalette.jsx`).
+  - Split Map + Listing Highlight Sync on `/properties` (`PropertiesView.jsx`) with bi-directional hover/focus pin sync and architectural neighborhood canvas fallback.
+  - Interactive Quick Scenario Sliders with live `tabular-nums` net-proceeds readout on `/sell` (`NetSheetCalculator.jsx`).
+- **Google Drive sync**: Published formatted Google Doc `Timeless Carat — Maintenance Log` in Google Drive.
+
 ### 2026-12-17 (America/Chicago) — Follow-up: DB-backed admins, strict OIDC, wireframe layout, Escrow hub & Plaid/Stripe wiring
 
 - **DB-backed platform admins**: Added schema-only migration `supabase/migrations/20261217160000_platform_admins.sql` (`public.platform_admins` with forced RLS + `private.is_platform_admin(text)`), applied to Supabase `bfcnupmdawndkbarqvhq`, and seeded the primary admin directly in the database (zero admin emails hardcoded in git or app code). Wired `lib/server/admin-emails.js`, `lib/server/org-bootstrap.js`, `lib/actions/custom-reviews.js`, and `app/api/demo/reset/route.js` to check `public.platform_admins`.

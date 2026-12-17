@@ -1,5 +1,6 @@
 import '@/assets/styles/globals.css';
 import AgentChatLauncher from '@/components/agent-chat/AgentChatLauncher';
+import CommandPalette from '@/components/CommandPalette';
 import AuthProvider from '@/components/AuthProvider';
 import ChunkReloadGuard from '@/components/ChunkReloadGuard';
 import Footer from '@/components/Footer';
@@ -57,6 +58,7 @@ const MainLayout = ({ children }) => {
           </main>
           <Footer />
           <ToastContainer theme='dark' position='bottom-right' />
+          <CommandPalette />
           <AgentChatLauncher />
         </AuthProvider>
         <ChunkReloadGuard />

@@ -247,6 +247,98 @@ export default function NetSheetCalculator() {
           <Button type='button' onClick={onSave}>{session ? 'Save estimate' : 'Sign in to save'}</Button>
         </div>
       </div>
+
+      <div className='grid min-w-0 grid-cols-1 gap-5 rounded-2xl border border-border/80 bg-card/80 p-5 md:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0'>
+        <div className='col-span-full flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3'>
+          <div>
+            <p className='text-[11px] font-semibold uppercase tracking-[0.22em] text-primary'>Interactive Modeling</p>
+            <h2 className='font-display text-lg font-semibold'>Quick Scenario Sliders</h2>
+          </div>
+          <div className='rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1 text-xs font-semibold tabular-nums text-primary'>
+            Est. Net Proceeds: {dollars(sheet?.netProceedsCents ?? 0)}
+          </div>
+        </div>
+
+        <label className='flex flex-col gap-2'>
+          <span className='flex items-center justify-between text-xs font-medium text-muted-foreground'>
+            <span>Sale Price</span>
+            <span className='font-display font-semibold tabular-nums text-foreground'>
+              ${Number(form.salePrice || 350000).toLocaleString()}
+            </span>
+          </span>
+          <input
+            type='range'
+            min='100000'
+            max='1500000'
+            step='5000'
+            value={Number(form.salePrice || 350000)}
+            onChange={(e) => setForm((c) => ({ ...c, salePrice: e.target.value }))}
+            className='h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-primary'
+          />
+        </label>
+
+        <label className='flex flex-col gap-2'>
+          <span className='flex items-center justify-between text-xs font-medium text-muted-foreground'>
+            <span>Mortgage Payoff</span>
+            <span className='font-display font-semibold tabular-nums text-foreground'>
+              ${Number(form.mortgagePayoff || 0).toLocaleString()}
+            </span>
+          </span>
+          <input
+            type='range'
+            min='0'
+            max='1000000'
+            step='5000'
+            value={Number(form.mortgagePayoff || 0)}
+            onChange={(e) => setForm((c) => ({ ...c, mortgagePayoff: e.target.value }))}
+            className='h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-primary'
+          />
+        </label>
+
+        <label className='flex flex-col gap-2'>
+          <span className='flex items-center justify-between text-xs font-medium text-muted-foreground'>
+            <span>Commission Rate</span>
+            <span className='font-display font-semibold tabular-nums text-foreground'>
+              {form.commissionMode === 'percent' ? `${Number(form.commissionPercent || 0).toFixed(1)}%` : '0.0% (FSBO)'}
+            </span>
+          </span>
+          <input
+            type='range'
+            min='0'
+            max='7'
+            step='0.5'
+            value={form.commissionMode === 'percent' ? Number(form.commissionPercent || 0) : 0}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setForm((c) => ({
+                ...c,
+                commissionMode: v > 0 ? 'percent' : 'none',
+                commissionPercent: v > 0 ? String(v) : '',
+              }));
+            }}
+            className='h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-primary'
+          />
+        </label>
+
+        <label className='flex flex-col gap-2'>
+          <span className='flex items-center justify-between text-xs font-medium text-muted-foreground'>
+            <span>Monthly Rent (vs. Sell)</span>
+            <span className='font-display font-semibold tabular-nums text-foreground'>
+              ${Number(form.monthlyRent || 2200).toLocaleString()}/mo
+            </span>
+          </span>
+          <input
+            type='range'
+            min='800'
+            max='8000'
+            step='50'
+            value={Number(form.monthlyRent || 2200)}
+            onChange={(e) => setForm((c) => ({ ...c, monthlyRent: e.target.value }))}
+            className='h-1.5 w-full cursor-pointer appearance-none rounded-full bg-secondary accent-primary'
+          />
+        </label>
+      </div>
+
       <Disclaimer />
       {status ? <p className='text-sm text-muted-foreground'>{status}</p> : null}
 
