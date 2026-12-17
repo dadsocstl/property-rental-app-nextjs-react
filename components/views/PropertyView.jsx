@@ -4,7 +4,9 @@ import BookmarkButton from '@/components/BookmarkButton';
 import PropertyContactForm from '@/components/PropertyContactForm';
 import PropertyDetails from '@/components/PropertyDetails';
 import PropertyHeaderImage from '@/components/PropertyHeaderImage';
-import PropertyImages from '@/components/PropertyImages';
+import dynamic from 'next/dynamic';
+
+const PropertyImages = dynamic(() => import('@/components/PropertyImages'), { ssr: false });
 import { DatabaseError } from '@/components/RequireSession';
 import ShareButtons from '@/components/ShareButtons';
 import Spinner from '@/components/Spinner';

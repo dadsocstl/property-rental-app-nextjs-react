@@ -27,6 +27,7 @@ const DESTINATIONS = [
   { href: '/escrow', label: 'Contractor Escrow & Payments Hub', section: 'Platform', keywords: 'escrow plaid stripe milestones ledger', icon: Landmark },
   { href: '/sell', label: 'Seller Net-Sheet & Rent vs. Sell', section: 'Calculators', keywords: 'calculator proceeds tax commission slider', icon: Calculator },
   { href: '/off-market', label: 'Off-Market & Make Me Move', section: 'Explore', keywords: 'fsbo direct owner match', icon: Sparkles },
+  { href: '/neighborhoods', label: 'St. Louis Neighborhood Guides', section: 'Explore', keywords: 'st louis cwe tower grove cherokee soulard flood walk score hud', icon: Compass },
   { href: '/scorecards', label: 'Neighborhood & Property Scorecards', section: 'Transparency', keywords: 'violations walk score ratings', icon: Compass },
   { href: '/lease-scan', label: 'Plain-English Lease Scan', section: 'Transparency', keywords: 'pdf audit clauses', icon: FileSearch },
   { href: '/apply', label: 'Tenant Application & Plaid Verification', section: 'Renter', keywords: 'apply income identity bank', icon: ShieldCheck },

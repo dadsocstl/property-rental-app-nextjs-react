@@ -12,6 +12,12 @@ const Footer = () => {
         </Link>
         <ul className='flex flex-wrap justify-center gap-6 text-sm text-muted-foreground'>
           <li>
+            <Link href='/neighborhoods' className='transition-colors hover:text-primary'>Neighborhoods</Link>
+          </li>
+          <li>
+            <Link href='/escrow' className='transition-colors hover:text-primary'>Escrow</Link>
+          </li>
+          <li>
             <Link href='/off-market' className='transition-colors hover:text-primary'>Off-market</Link>
             </li>
             <li>
