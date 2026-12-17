@@ -8,6 +8,39 @@ secret rotation, incident or deploy-affecting change.
 
 ## Change log
 
+### 2026-12-17 (America/Chicago) — Follow-up: DB-backed admins, strict OIDC, wireframe layout, Escrow hub & Plaid/Stripe wiring
+
+- **DB-backed platform admins**: Added schema-only migration `supabase/migrations/20261217160000_platform_admins.sql` (`public.platform_admins` with forced RLS + `private.is_platform_admin(text)`), applied to Supabase `bfcnupmdawndkbarqvhq`, and seeded the primary admin directly in the database (zero admin emails hardcoded in git or app code). Wired `lib/server/admin-emails.js`, `lib/server/org-bootstrap.js`, `lib/actions/custom-reviews.js`, and `app/api/demo/reset/route.js` to check `public.platform_admins`.
+- **GitLab OIDC hardening**: Updated `lib/server/oidc.js` to require `email_verified === true` strictly (never defaulting missing/false claims to verified) while permitting all verified `git.alethelabs.dev` accounts and any `@dadsoc.com` email domain.
+- **`demo-reset` safety audit**: Verified `public.reset_demo_data()` and `private.delete_sample_org_rows(p_org)` in Postgres — `anon` and `authenticated` have no EXECUTE privilege, and the function strictly targets only `is_sample = true` (`timeless-carat-sample`) and `private.demo_personas`, leaving production organizations and users untouched.
+- **Wireframe UI layout system**: Added deterministic wireframe primitives (`components/layout/Wireframe.jsx`), explicit z-index layer tokens (`assets/styles/globals.css`), bottom clearance on `<main>` so the floating assistant (`z-[45]`) never overlaps page content or footer controls, responsive `Navbar` containment, `AdminShell` `minmax(0,1fr)` grid, and narrow-viewport badge overflow guards on `PropertyCard`.
+- **Escrow + Plaid + Stripe unification**: Added top-level `/escrow` hub (`app/escrow/page.jsx`), added `Escrow` to the primary `Navbar`, added `/api/integrations/status`, and mounted `IntegrationsStatusPanel` on `/escrow` and `/admin` linking directly to Contractor Escrow (`/admin/escrow`, `/contractor`), Plaid (`/apply`, `/renter`), Stripe (`/renter`, `/admin/rent`), and AletheLabs SSO.
+
+### 2026-12-17 (America/Chicago): Production readiness checklist, git.alethelabs.dev OIDC auth, and Awwwards Phase 1 foundation
+
+**Production deployment status & checklist.**
+- **Live & verified**: Deployed on Vercel (`dadsocs-projects/property-rental`) serving `https://timeless.alethelabs.io` and `https://property-rental-murex.vercel.app`, connected to Supabase PostgreSQL (`bfcnupmdawndkbarqvhq`, `us-east-2`) via transaction pooler (`DATABASE_URL` on Production). All `public.*` tables have RLS enabled. Demo login and demo data remain off in Production.
+- **Completed in this pass**:
+  - Registered confidential OAuth/OIDC application `Timeless Carat Properties` (App ID `3`, Client ID `85d7b8433dd06f65b57405de119ec0a820bc84476ecbf208ef30ec46f8e89bd3`, scopes `openid profile email`) on self-hosted GitLab (`https://git.alethelabs.dev`) via the Harvester cluster `gitlab-toolbox`, with callback URIs for `timeless.alethelabs.io`, `property-rental-murex.vercel.app`, Supabase Auth callback, and `localhost:3000`.
+  - Stored `GITLAB_OIDC_ISSUER`, `GITLAB_OIDC_CLIENT_ID`, `GITLAB_OIDC_CLIENT_SECRET` (sensitive), `NEXT_PUBLIC_GITLAB_OIDC_ENABLED=true`, and a 64-char random `CRON_SECRET` (sensitive) on Vercel project `property-rental`.
+  - Implemented full Authorization Code + PKCE S256 + `state` + `nonce` + JWKS signature verification OIDC flow (`lib/server/oidc.js`, `/api/auth/oidc/login`, `/api/auth/oidc/callback`) that bridges verified `git.alethelabs.dev` identities into standard Supabase Auth sessions via `SUPABASE_SECRET_KEY` so `middleware.js`, `getVerifiedClaims()`, `auth.uid()`, and Postgres RLS policies apply identically to native logins.
+  - Added "Continue with AletheLabs SSO (git.alethelabs.dev)" to `SignInDialog`, updated `lib/env.mjs`, `.env.example`, and CSP `form-action` / `connect-src` in `next.config.mjs`.
+  - Added `GET /api/health` readiness probe (`app/api/health/route.js` + `pingDatabase()` in `lib/server/pg.js`) reporting DB, Supabase, OIDC, and Cron readiness with `Cache-Control: no-store` and zero secret leakage.
+  - Enabled `image/avif` alongside `image/webp` in `next.config.mjs`.
+- **Remaining Production items (external / dashboard / legal)**:
+  - Enable Supabase Auth Leaked Password Protection (flagged by Supabase security advisor `auth_leaked_password_protection`).
+  - Switch Stripe from test keys to live keys + configure `STRIPE_WEBHOOK_SECRET` (and `STRIPE_CONNECT_WEBHOOK_SECRET` only when escrow is approved).
+  - Configure `PLAID_ENV=production` + `PLAID_TOKEN_ENCRYPTION_KEY` + `PLAID_IDV_TEMPLATE_ID` when ready for live applicant screening.
+  - Add `NEXT_PUBLIC_MAPBOX_TOKEN`, `NEXT_PUBLIC_GOOGLE_GEOCODING_API_KEY`, `RENTCAST_API_KEY`, `HUD_API_TOKEN`, `WALKSCORE_API_KEY`, `USPS_*`, Resend/email and Twilio/SMS keys, `ASSISTANT_TOOL_SECRET`, `SUPABASE_WEBHOOK_SECRET`, and `NEXT_PUBLIC_SITE_URL=https://timeless.alethelabs.io`.
+  - Promote `Content-Security-Policy-Report-Only` to enforcing `Content-Security-Policy` after verifying live Stripe/Plaid/Mapbox keys.
+  - Complete legal review of `/terms`, `/privacy`, and FCRA compliance for tenant reviews; clean up orphan `sample.*` accounts; address Supabase performance advisors (unindexed foreign keys / multiple permissive policies).
+
+**Awwwards Top-Contender Phase 1 foundation (completed in this pass).**
+- Added editorial serif pairing (`Cormorant Garamond` as `--font-serif`) alongside `Space Grotesk` and `Inter`.
+- Added hairline gold/saffron scroll progress indicator (`components/motion/ScrollProgress.jsx`, reduced-motion safe).
+- Elevated `Hero.jsx` with architectural index framing (`01`), italic serif accent, subtle architectural grid overlay, 4-pillar transparency ribbon, and scroll exploration cue.
+- Added `.luxury-card` luminous top-sheen + tactile lift micro-interactions to `PropertyCard` and `FeaturedPropertyCard`, and refined `SectionHeading` with editorial hairline rules.
+
 ### 2026-11-30 (early morning, America/Chicago): Integration branch `renter-buyer-seller-tools`
 
 Merged `renter-transparency`, `offmarket-diy` and `cost-neighborhood` on top of PR #6 as one stacked pull request.

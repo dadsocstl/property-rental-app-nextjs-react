@@ -60,3 +60,66 @@
 .Toastify__toast {
   @apply rounded-lg bg-card font-sans text-card-foreground;
 }
+
+/* Architectural luxury editorial accents (Awwwards Phase 1) */
+@layer utilities {
+  .editorial-rule {
+    background: linear-gradient(90deg, hsl(var(--primary) / 0.85), hsl(var(--accent) / 0.25), transparent);
+  }
+  .ambient-grid {
+    background-image:
+      linear-gradient(to right, hsl(var(--border) / 0.14) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--border) / 0.14) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  .luxury-card {
+    position: relative;
+    transition:
+      transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 300ms ease,
+      box-shadow 450ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .luxury-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.65), transparent);
+    opacity: 0;
+    transition: opacity 350ms ease;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .luxury-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.65), 0 0 0 1px hsl(var(--primary) / 0.35);
+  }
+  .luxury-card:hover::before {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .luxury-card:hover {
+      transform: none;
+    }
+  }
+}
+
+/* Deterministic wireframe layer & overlap-prevention rules */
+:root {
+  --z-base: 0;
+  --z-content: 10;
+  --z-sticky: 30;
+  --z-nav: 40;
+  --z-floating: 45;
+  --z-modal: 50;
+  --z-progress: 60;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+.wireframe-page > * {
+  min-width: 0;
+}

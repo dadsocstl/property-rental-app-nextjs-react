@@ -2,7 +2,6 @@
 
 import RequireSession from '@/components/RequireSession';
 import { useSession } from '@/context/SessionContext';
-import { ADMIN_EMAILS } from '@/lib/dev';
 import { cn } from '@/lib/utils';
 import FlatIcon from '@/components/FlatIcon';
 import { ShieldAlert } from 'lucide-react';
@@ -42,12 +41,10 @@ function AdminGate({ children }) {
         <p className='max-w-md text-pretty leading-relaxed text-muted-foreground'>
           {"Your account doesn't have access to property management. Ask an administrator to grant you the admin role from Landlords › Team access."}
         </p>
-        {ADMIN_EMAILS.length === 0 && (
-          <p className='max-w-md text-pretty text-sm leading-relaxed text-muted-foreground'>
-            No administrator emails are configured for this site yet. The site owner sets NEXT_PUBLIC_ADMIN_EMAILS and
-            then signs in with that address.
-          </p>
-        )}
+        <p className='max-w-md text-pretty text-sm leading-relaxed text-muted-foreground'>
+          Platform administrators are managed in the database (`platform_admins`) and granted access automatically upon
+          verified sign-in.
+        </p>
       </section>
     );
   }

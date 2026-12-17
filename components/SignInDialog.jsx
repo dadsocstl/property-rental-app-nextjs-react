@@ -17,6 +17,7 @@ import { DEV_ACCOUNTS, DEV_BYPASS } from '@/lib/dev';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 
 const MODES = [
@@ -44,7 +45,9 @@ const LegalLinks = () => (
   </>
 );
 
-const SignInDialog = ({ open, onOpenChange, onSubmit, onDemo, live = false }) => {
+const GITLAB_OIDC_ENABLED = process.env.NEXT_PUBLIC_GITLAB_OIDC_ENABLED === 'true';
+
+const SignInDialog = ({ open, onOpenChange, onSubmit, onDemo, live = false, nextPath = null }) => {
   const [mode, setMode] = useState('password');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -126,6 +129,29 @@ const SignInDialog = ({ open, onOpenChange, onSubmit, onDemo, live = false }) =>
                   {account.username}
                 </Button>
               ))}
+            </div>
+          </div>
+        )}
+
+        {live && configured && GITLAB_OIDC_ENABLED && (
+          <div className='flex flex-col gap-2.5'>
+            <Button
+              type='button'
+              variant='outline'
+              disabled={pending}
+              className='w-full border-primary/40 bg-primary/10 text-foreground hover:border-primary hover:bg-primary/20'
+              onClick={() => {
+                const target = nextPath && nextPath.startsWith('/') ? `/api/auth/oidc/login?next=${encodeURIComponent(nextPath)}` : '/api/auth/oidc/login';
+                window.location.assign(target);
+              }}
+            >
+              <ShieldCheck className='size-4 text-primary' />
+              Continue with AletheLabs SSO (git.alethelabs.dev)
+            </Button>
+            <div className='relative flex items-center py-0.5'>
+              <span className='flex-1 border-t border-border/70' />
+              <span className='px-2.5 text-[11px] uppercase tracking-[0.2em] text-muted-foreground'>or email</span>
+              <span className='flex-1 border-t border-border/70' />
             </div>
           </div>
         )}

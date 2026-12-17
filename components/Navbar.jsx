@@ -24,6 +24,7 @@ const NAV_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/properties', label: 'Properties' },
   { href: '/off-market', label: 'Off-market' },
+  { href: '/escrow', label: 'Escrow' },
   { href: '/sell', label: 'Net sheet' },
   { href: '/properties/add', label: 'Add Property', auth: true },
   { href: '/renter', label: 'My Rent', auth: true },
@@ -44,18 +45,18 @@ const Navbar = () => {
   return (
     <header className='sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur-md'>
       <nav className='container flex h-20 items-center justify-between gap-4' aria-label='Main'>
-        <div className='flex items-center gap-10'>
+        <div className='flex min-w-0 items-center gap-6 lg:gap-8'>
           <Link href='/' className='flex shrink-0 items-center rounded-lg'>
             <BrandLockup priority />
           </Link>
-          <ul className='hidden items-center gap-1 md:flex'>
+          <ul className='hidden min-w-0 items-center gap-0.5 lg:flex'>
             {links.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
                   aria-current={pathname === link.href ? 'page' : undefined}
                   className={cn(
-                    'rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
+                    'whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
                     pathname === link.href && 'bg-secondary text-foreground'
                   )}
                 >
@@ -74,7 +75,7 @@ const Navbar = () => {
           )}
 
           {status === 'unauthenticated' && (
-            <Button onClick={openSignIn} className='hidden md:inline-flex'>
+            <Button onClick={openSignIn} className='hidden lg:inline-flex'>
               <User />
               Login or Register
             </Button>
@@ -197,7 +198,7 @@ const Navbar = () => {
           <Button
             variant='ghost'
             size='icon'
-            className='md:hidden'
+            className='lg:hidden'
             aria-controls='mobile-menu'
             aria-expanded={isMobileMenuOpen}
             onClick={() => setIsMobileMenuOpen((open) => !open)}
@@ -209,7 +210,7 @@ const Navbar = () => {
       </nav>
 
       {isMobileMenuOpen && (
-        <div id='mobile-menu' className='border-t border-border/60 md:hidden'>
+        <div id='mobile-menu' className='border-t border-border/60 lg:hidden'>
           <ul className='container flex flex-col gap-1 py-4'>
             {links.map((link) => (
               <li key={link.href}>
