@@ -20,7 +20,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useAdminAction, useLeases, useTenants, useUnits } from '@/hooks/use-admin';
 import * as admin from '@/lib/admin';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 function defaultEnd() {
@@ -97,6 +97,60 @@ function NewLeaseDialog() {
   );
 }
 
+function EditLeaseDialog({ lease }) {
+  return (
+    <FormDialog
+      title={`Edit lease · ${lease.property_name} ${lease.unit_name}`}
+      submitLabel='Save changes'
+      action={(values) => admin.updateLease(lease.id, values)}
+      trigger={
+        <Button size='icon' variant='ghost' className='size-8'>
+          <Pencil />
+          <span className='sr-only'>Edit lease</span>
+        </Button>
+      }
+    >
+      <Field label='Start date' htmlFor={`edit-lease-start-${lease.id}`}>
+        <Input id={`edit-lease-start-${lease.id}`} name='startDate' type='date' required defaultValue={lease.start_date} />
+      </Field>
+      <Field label='End date' htmlFor={`edit-lease-end-${lease.id}`}>
+        <Input id={`edit-lease-end-${lease.id}`} name='endDate' type='date' required defaultValue={lease.end_date} />
+      </Field>
+      <Field label='Monthly rent ($)' htmlFor={`edit-lease-rent-${lease.id}`}>
+        <Input
+          id={`edit-lease-rent-${lease.id}`}
+          name='rent'
+          inputMode='decimal'
+          required
+          defaultValue={lease.rent_cents ? (lease.rent_cents / 100).toFixed(2) : ''}
+        />
+      </Field>
+      <Field label='Security deposit ($)' htmlFor={`edit-lease-deposit-${lease.id}`}>
+        <Input
+          id={`edit-lease-deposit-${lease.id}`}
+          name='deposit'
+          inputMode='decimal'
+          defaultValue={lease.deposit_cents ? (lease.deposit_cents / 100).toFixed(2) : ''}
+        />
+      </Field>
+      <Field label='Rent due day' htmlFor={`edit-lease-due-${lease.id}`} hint='1–28 of each month'>
+        <Input id={`edit-lease-due-${lease.id}`} name='dueDay' type='number' min='1' max='28' defaultValue={lease.due_day ?? 1} required />
+      </Field>
+      <Field label='Late fee ($)' htmlFor={`edit-lease-late-${lease.id}`}>
+        <Input
+          id={`edit-lease-late-${lease.id}`}
+          name='lateFee'
+          inputMode='decimal'
+          defaultValue={lease.late_fee_cents ? (lease.late_fee_cents / 100).toFixed(2) : ''}
+        />
+      </Field>
+      <Field label='Notes' htmlFor={`edit-lease-notes-${lease.id}`} className='sm:col-span-2'>
+        <Textarea id={`edit-lease-notes-${lease.id}`} name='notes' rows={2} defaultValue={lease.notes ?? ''} />
+      </Field>
+    </FormDialog>
+  );
+}
+
 export default function LeasesView() {
   const [filter, setFilter] = useState('current');
   const { data: leases, error, isLoading } = useLeases();
@@ -164,20 +218,38 @@ export default function LeasesView() {
                     <StatusBadge status={l.status} />
                   </Td>
                   <Td className='text-right'>
-                    {(l.status === 'active' || l.status === 'upcoming') && (
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        disabled={pending}
-                        onClick={() => {
-                          if (window.confirm(`End the lease for ${l.property_name} · ${l.unit_name}?`)) {
-                            run(() => admin.endLease(l.id));
-                          }
-                        }}
-                      >
-                        {l.status === 'active' ? 'End lease' : 'Cancel'}
-                      </Button>
-                    )}
+                    <div className='inline-flex items-center justify-end gap-1'>
+                      <EditLeaseDialog lease={l} />
+                      {(l.status === 'active' || l.status === 'upcoming') ? (
+                        <Button
+                          size='sm'
+                          variant='ghost'
+                          disabled={pending}
+                          onClick={() => {
+                            if (window.confirm(`End the lease for ${l.property_name} · ${l.unit_name}?`)) {
+                              run(() => admin.endLease(l.id));
+                            }
+                          }}
+                        >
+                          {l.status === 'active' ? 'End lease' : 'Cancel'}
+                        </Button>
+                      ) : (
+                        <Button
+                          size='icon'
+                          variant='ghost'
+                          className='size-8 text-muted-foreground hover:text-destructive'
+                          disabled={pending}
+                          onClick={() => {
+                            if (window.confirm(`Delete this ended lease record for ${l.property_name} · ${l.unit_name}?`)) {
+                              run(() => admin.deleteLease(l.id));
+                            }
+                          }}
+                        >
+                          <Trash2 />
+                          <span className='sr-only'>Delete lease</span>
+                        </Button>
+                      )}
+                    </div>
                   </Td>
                 </tr>
               );

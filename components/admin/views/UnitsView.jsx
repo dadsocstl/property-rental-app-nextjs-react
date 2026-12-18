@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAdminAction, useListingsForUnits, useUnits } from '@/hooks/use-admin';
 import * as admin from '@/lib/admin';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 
 function AddUnitDialog() {
@@ -49,6 +49,43 @@ function AddUnitDialog() {
       </Field>
       <Field label='Square feet' htmlFor='sqft'>
         <Input id='sqft' name='sqft' type='number' min='0' />
+      </Field>
+    </FormDialog>
+  );
+}
+
+function EditUnitDialog({ unit }) {
+  return (
+    <FormDialog
+      title={`Edit ${unit.name}`}
+      submitLabel='Save changes'
+      action={(values) => admin.updateUnit(unit.id, values)}
+      trigger={
+        <Button size='icon' variant='ghost' className='size-8'>
+          <Pencil />
+          <span className='sr-only'>Edit {unit.name}</span>
+        </Button>
+      }
+    >
+      <Field label='Unit name' htmlFor={`edit-unit-name-${unit.id}`} className='sm:col-span-2'>
+        <Input id={`edit-unit-name-${unit.id}`} name='name' required defaultValue={unit.name} />
+      </Field>
+      <Field label='Market rent ($/mo)' htmlFor={`edit-unit-rent-${unit.id}`}>
+        <Input
+          id={`edit-unit-rent-${unit.id}`}
+          name='marketRent'
+          inputMode='decimal'
+          defaultValue={unit.market_rent_cents ? (unit.market_rent_cents / 100).toFixed(2) : ''}
+        />
+      </Field>
+      <Field label='Square feet' htmlFor={`edit-unit-sqft-${unit.id}`}>
+        <Input id={`edit-unit-sqft-${unit.id}`} name='sqft' type='number' min='0' defaultValue={unit.sqft ?? ''} />
+      </Field>
+      <Field label='Bedrooms' htmlFor={`edit-unit-beds-${unit.id}`}>
+        <Input id={`edit-unit-beds-${unit.id}`} name='bedrooms' type='number' min='0' step='0.5' defaultValue={unit.bedrooms} />
+      </Field>
+      <Field label='Bathrooms' htmlFor={`edit-unit-baths-${unit.id}`}>
+        <Input id={`edit-unit-baths-${unit.id}`} name='bathrooms' type='number' min='0' step='0.5' defaultValue={unit.bathrooms} />
       </Field>
     </FormDialog>
   );
@@ -129,6 +166,23 @@ export default function UnitsView() {
                               </option>
                             ))}
                           </Select>
+                        )}
+                        <EditUnitDialog unit={u} />
+                        {!u.lease_id && group.units.length > 1 && (
+                          <Button
+                            size='icon'
+                            variant='ghost'
+                            className='size-8 text-muted-foreground hover:text-destructive'
+                            disabled={pending}
+                            onClick={() => {
+                              if (window.confirm(`Delete ${group.name} · ${u.name}?`)) {
+                                run(() => admin.deleteUnit(u.id));
+                              }
+                            }}
+                          >
+                            <Trash2 />
+                            <span className='sr-only'>Delete {u.name}</span>
+                          </Button>
                         )}
                       </div>
                     </li>

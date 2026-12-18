@@ -1,6 +1,5 @@
 'use client';
 
-import AdminShell from '@/components/admin/AdminShell';
 import { PageHeader, money } from '@/components/admin/primitives';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,7 +30,7 @@ export default function FeeEditor() {
   const suggestions = useMemo(() => SUGGESTED_FEE_NAMES[form.category] ?? [], [form.category]);
 
   return (
-    <AdminShell>
+    <div className='flex flex-col gap-6'>
       <PageHeader
         title='Listing fees'
         description='Itemize mandatory monthly add-ons and one-time move-in costs. Renters see base rent, total mandatory monthly, and total move-in cash side by side. Application fees and refundability appear before someone applies.'
@@ -163,6 +162,6 @@ export default function FeeEditor() {
           </div>
         </form>
       )}
-    </AdminShell>
+    </div>
   );
 }

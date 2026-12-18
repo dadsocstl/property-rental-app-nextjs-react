@@ -5,9 +5,9 @@ import { EmptyRow, Field, PageHeader, QueryState, TableShell, Td, Th, money } fr
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { useTenants } from '@/hooks/use-admin';
+import { useAdminAction, useTenants } from '@/hooks/use-admin';
 import * as admin from '@/lib/admin';
-import { Pencil, Plus, Search } from 'lucide-react';
+import { Pencil, Plus, Search , Trash2 } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 
 function TenantFields({ tenant }) {
@@ -48,6 +48,7 @@ function TenantFields({ tenant }) {
 
 export default function TenantsView() {
   const { data: tenants, error, isLoading } = useTenants();
+  const { run, pending } = useAdminAction();
   const [search, setSearch] = useState('');
   const term = useDeferredValue(search.trim().toLowerCase());
 
@@ -161,6 +162,22 @@ export default function TenantsView() {
                     >
                       <TenantFields tenant={t} />
                     </FormDialog>
+                    {!t.lease_id && (
+                      <Button
+                        size='icon'
+                        variant='ghost'
+                        className='size-8 text-muted-foreground hover:text-destructive'
+                        disabled={pending}
+                        onClick={() => {
+                          if (window.confirm(`Remove ${t.first_name} ${t.last_name} from tenants?`)) {
+                            run(() => admin.deleteTenant(t.id));
+                          }
+                        }}
+                      >
+                        <Trash2 />
+                        <span className='sr-only'>Delete {t.first_name}</span>
+                      </Button>
+                    )}
                   </Td>
                 </tr>
               );

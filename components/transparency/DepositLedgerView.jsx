@@ -1,6 +1,5 @@
 'use client';
 
-import AdminShell from '@/components/admin/AdminShell';
 import { PageHeader, money, shortDate } from '@/components/admin/primitives';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,7 +22,7 @@ export default function DepositLedgerView() {
   const [notes, setNotes] = useState('');
 
   return (
-    <AdminShell>
+    <div className='flex flex-col gap-6'>
       <PageHeader
         title='Security deposits'
         description='Record deposits collected, returned, or withheld. These events are the only in-app source for the deposit-return scorecard metric. Leases with no ledger entry are omitted, not treated as a zero return.'
@@ -103,6 +102,6 @@ export default function DepositLedgerView() {
         ))}
         {(events ?? []).length === 0 && <li className='text-sm text-muted-foreground'>No deposit events recorded yet.</li>}
       </ul>
-    </AdminShell>
+    </div>
   );
 }

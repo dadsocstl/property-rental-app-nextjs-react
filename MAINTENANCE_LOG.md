@@ -8,6 +8,19 @@ secret rotation, incident or deploy-affecting change.
 
 ## Change log
 
+### 2026-12-17 (America/Chicago) — Full Link Audit, Duplicate AdminShell Cleanup & DB CRUD Completion
+
+- **Link & layout audit (58 routes, 0 broken links, 0 orphan pages)**:
+  - Removed duplicate `<AdminShell>` wrappers in `components/transparency/DepositLedgerView.jsx`, `components/transparency/FeeEditor.jsx`, and `components/transparency/EntityReview.jsx` (already wrapped by `app/admin/layout.jsx`), fixing double sidebars on `/admin/deposits`, `/admin/fees`, and `/admin/scorecards`.
+  - Connected previously unlinked `/prescreen` across `components/renter/RenterNav.jsx`, `components/Footer.jsx`, and `components/CommandPalette.jsx`, and expanded `CommandPalette` with direct shortcuts to `/renter/applications`, off-market workflows (`/off-market/new`, `/off-market/criteria`, `/off-market/matches`), and all core admin management views.
+- **Database CRUD & UI refresh fixes (Supabase Postgres `bfcnupmdawndkbarqvhq`, verified RLS policies)**:
+  - **Units**: wired `admin.updateUnit` edit dialog into `components/admin/views/UnitsView.jsx` and added `deleteUnit` (guarded against active/upcoming leases and last-unit deletion) across `lib/core/admin.js`, `lib/actions/admin.js`, and `lib/admin.js`.
+  - **Tenants**: added `deleteTenant` (guarded against active/upcoming leases) and wired delete controls in `components/admin/views/TenantsView.jsx`.
+  - **Leases**: added `updateLease` (edit dates, rent, deposit, due day, late fee, notes) and `deleteLease` (for non-active leases without recorded payments) in `components/admin/views/LeasesView.jsx`.
+  - **Maintenance & Vendors**: added `deleteWorkOrder`, `updateVendor`, and `deleteVendor` (guarded against active assigned jobs) in `components/admin/views/MaintenanceView.jsx`.
+  - **Off-Market Listings**: added `deleteListing` (owner-scoped, backed by existing `offmarket_listings` DELETE RLS policy & FK cascades) in `lib/core/offmarket.js`, `lib/actions/offmarket.js`, `lib/offmarket.js`, and `components/offmarket/ListingDetail.jsx`; fixed `ListingForm` with an `onSaved` callback so inline edits on `ListingDetail` immediately refresh live state and close the editor.
+- **Verification**: Static audit confirmed 0 broken internal links and 0 orphan pages across all 58 routes; `npm run lint` and `npm run build` passed with 0 errors; no new DB migrations required (all 85 public tables already have matching RLS policies and FK cascade/set-null rules).
+
 ### 2026-12-17 (America/Chicago) — Mobile Wireframe Text-Containment & Full Route/Link Audit
 
 - **Mobile wireframe containment (773 baseline violations → 0)**:

@@ -36,7 +36,7 @@ const empty = {
   notes: '',
 };
 
-export default function ListingForm({ listing } = {}) {
+export default function ListingForm({ listing, onSaved } = {}) {
   const router = useRouter();
   const [form, setForm] = useState(() =>
     listing
@@ -109,8 +109,12 @@ export default function ListingForm({ listing } = {}) {
     try {
       const body = { ...payload(), status };
       const saved = listing ? await updateListing(listing.id, body) : await createListing(body);
-      router.push(`/off-market/${saved.id}`);
-      router.refresh();
+      if (onSaved) {
+        await onSaved(saved);
+      } else {
+        router.push(`/off-market/${saved.id}`);
+        router.refresh();
+      }
     } catch (err) {
       setError(err.message || 'Could not save the listing.');
     } finally {

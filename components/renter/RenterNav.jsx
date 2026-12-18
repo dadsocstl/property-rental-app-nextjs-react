@@ -1,7 +1,7 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { ClipboardList, FilePlus2, FileSearch, IdCard, Wallet } from 'lucide-react';
+import { CalendarCheck, ClipboardList, FilePlus2, FileSearch, IdCard, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -14,6 +14,7 @@ const RENTER_LINKS = [
     match: (p) => p === '/applications' || p.startsWith('/applications/') || p === '/renter/applications',
   },
   { href: '/apply', label: 'Apply to Rent', icon: FilePlus2, match: (p) => p === '/apply' },
+  { href: '/prescreen', label: 'Prescreen & Tours', icon: CalendarCheck, match: (p) => p === '/prescreen' },
   { href: '/renter/profile', label: 'Renter Profile', icon: IdCard, match: (p) => p === '/renter/profile' },
   { href: '/lease-scan', label: 'Lease Scan', icon: FileSearch, match: (p) => p === '/lease-scan' },
 ];
