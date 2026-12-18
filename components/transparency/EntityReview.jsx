@@ -1,6 +1,5 @@
 'use client';
 
-import AdminShell from '@/components/admin/AdminShell';
 import { PageHeader } from '@/components/admin/primitives';
 import { SampleBadge, ScorecardAccuracyNote } from '@/components/transparency/Disclaimer';
 import { Button } from '@/components/ui/button';
@@ -27,7 +26,7 @@ export default function EntityReview() {
   const properties = catalog?.properties ?? [];
 
   return (
-    <AdminShell>
+    <div className='flex flex-col gap-6'>
       <PageHeader
         title='Landlord scorecards'
         description='Link a management company or LLC to listings. Automated suggestions stay proposed until you confirm or reject them. Confirmed links feed in-app maintenance and deposit metrics.'
@@ -154,6 +153,6 @@ export default function EntityReview() {
           </Button>
         </div>
       </section>
-    </AdminShell>
+    </div>
   );
 }

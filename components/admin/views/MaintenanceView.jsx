@@ -22,7 +22,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useAdminAction, useUnits, useVendors, useWorkOrders } from '@/hooks/use-admin';
 import * as admin from '@/lib/admin';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 function NewWorkOrderDialog({ vendors }) {
@@ -178,11 +178,62 @@ function WorkOrderRow({ order, vendors, onOpen }) {
         {order.cost_cents !== null ? money(order.cost_cents) : '—'}
       </Td>
       <Td className='text-right'>
-        <Button size='sm' variant='outline' onClick={onOpen}>
-          Manage<span className='sr-only'> {order.title}</span>
-        </Button>
+        <div className='inline-flex items-center justify-end gap-1'>
+          <Button size='sm' variant='outline' onClick={onOpen}>
+            Manage<span className='sr-only'> {order.title}</span>
+          </Button>
+          <Button
+            size='icon'
+            variant='ghost'
+            className='size-8 text-muted-foreground hover:text-destructive'
+            disabled={pending}
+            onClick={() => {
+              if (window.confirm(`Delete work order “${order.title}”?`)) {
+                run(() => admin.deleteWorkOrder(order.id));
+              }
+            }}
+          >
+            <Trash2 />
+            <span className='sr-only'>Delete {order.title}</span>
+          </Button>
+        </div>
       </Td>
     </tr>
+  );
+}
+
+function EditVendorDialog({ vendor }) {
+  return (
+    <FormDialog
+      title={`Edit ${vendor.name}`}
+      submitLabel='Save changes'
+      action={(values) => admin.updateVendor(vendor.id, values)}
+      trigger={
+        <Button size='icon' variant='ghost' className='size-7'>
+          <Pencil className='size-3.5' />
+          <span className='sr-only'>Edit {vendor.name}</span>
+        </Button>
+      }
+    >
+      <Field label='Name' htmlFor={`edit-vendor-name-${vendor.id}`} className='sm:col-span-2'>
+        <Input id={`edit-vendor-name-${vendor.id}`} name='name' required defaultValue={vendor.name} />
+      </Field>
+      <Field label='Trade' htmlFor={`edit-vendor-cat-${vendor.id}`}>
+        <Select id={`edit-vendor-cat-${vendor.id}`} name='category' defaultValue={vendor.category}>
+          {admin.VENDOR_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {humanize(c)}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field label='Phone' htmlFor={`edit-vendor-phone-${vendor.id}`}>
+        <Input id={`edit-vendor-phone-${vendor.id}`} name='phone' type='tel' defaultValue={vendor.phone ?? ''} />
+      </Field>
+      <Field label='Email' htmlFor={`edit-vendor-email-${vendor.id}`} className='sm:col-span-2'>
+        <Input id={`edit-vendor-email-${vendor.id}`} name='email' type='email' defaultValue={vendor.email ?? ''} />
+      </Field>
+    </FormDialog>
   );
 }
 
@@ -191,6 +242,7 @@ export default function MaintenanceView() {
   const [selectedId, setSelectedId] = useState(null);
   const { data: orders, error, isLoading } = useWorkOrders();
   const { data: vendors } = useVendors();
+  const { run: runVendorAction, pending: vendorPending } = useAdminAction();
   const selected = (orders ?? []).find((o) => o.id === selectedId);
 
   const isActive = (o) => ['open', 'assigned', 'in_progress'].includes(o.status);
@@ -249,7 +301,28 @@ export default function MaintenanceView() {
         <ul className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>
           {(vendors ?? []).map((v) => (
             <li key={v.id} className='flex flex-col gap-1 rounded-xl border border-border/70 bg-card/50 p-4'>
-              <p className='font-medium'>{v.name}</p>
+              <div className='flex items-start justify-between gap-2'>
+                <p className='font-medium'>{v.name}</p>
+                <div className='flex items-center gap-0.5'>
+                  <EditVendorDialog vendor={v} />
+                  {Number(v.active_jobs) === 0 && (
+                    <Button
+                      size='icon'
+                      variant='ghost'
+                      className='size-7 text-muted-foreground hover:text-destructive'
+                      disabled={vendorPending}
+                      onClick={() => {
+                        if (window.confirm(`Remove vendor ${v.name}?`)) {
+                          runVendorAction(() => admin.deleteVendor(v.id));
+                        }
+                      }}
+                    >
+                      <Trash2 className='size-3.5' />
+                      <span className='sr-only'>Delete {v.name}</span>
+                    </Button>
+                  )}
+                </div>
+              </div>
               <p className='text-sm capitalize text-muted-foreground'>{humanize(v.category)}</p>
               <p className='text-sm tabular-nums text-muted-foreground'>{v.phone ?? v.email ?? 'No contact'}</p>
               <p className='mt-1 text-xs font-semibold text-primary'>

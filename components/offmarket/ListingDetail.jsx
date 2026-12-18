@@ -2,14 +2,17 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { getListing, listMyListings, submitVerification, listMyVerifications } from '@/lib/offmarket';
+import { deleteListing, getListing, listMyListings, submitVerification, listMyVerifications } from '@/lib/offmarket';
 import { dollars } from '@/lib/offmarket/net-sheet';
 import ListingForm from '@/components/offmarket/ListingForm';
 import { useSession } from '@/context/SessionContext';
 
 export default function ListingDetail({ listingId }) {
+  const router = useRouter();
   const { session, openSignIn } = useSession();
+  const [deleting, setDeleting] = useState(false);
   const [listing, setListing] = useState(null);
   const [mine, setMine] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -54,6 +57,20 @@ export default function ListingDetail({ listingId }) {
     }
   }
 
+  async function onDelete() {
+    if (!window.confirm(`Delete listing “${listing.title}”? This removes its matches and cannot be undone.`)) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await deleteListing(listing.id);
+      router.push('/off-market');
+      router.refresh();
+    } catch (err) {
+      setError(err.message || 'Could not delete the listing.');
+      setDeleting(false);
+    }
+  }
+
   return (
     <div className='space-y-8'>
       <p className='text-xs font-semibold uppercase tracking-wider text-primary'>
@@ -70,9 +87,10 @@ export default function ListingDetail({ listingId }) {
           </p>
         </div>
         {mine ? (
-          <div className='flex gap-2'>
+          <div className='flex flex-wrap gap-2'>
             <Button type='button' variant='outline' onClick={() => setEditing((value) => !value)}>{editing ? 'Close editor' : 'Edit'}</Button>
             <Button asChild variant='outline'><Link href='/sell'>Estimate proceeds</Link></Button>
+            <Button type='button' variant='destructive' disabled={deleting} onClick={onDelete}>{deleting ? 'Deleting…' : 'Delete'}</Button>
           </div>
         ) : (
           <Button asChild><Link href='/off-market/criteria'>Save a search to match</Link></Button>
@@ -104,7 +122,15 @@ export default function ListingDetail({ listingId }) {
         </p>
       )}
 
-      {mine && editing ? <ListingForm listing={listing} /> : null}
+      {mine && editing ? (
+        <ListingForm
+          listing={listing}
+          onSaved={async () => {
+            setEditing(false);
+            await load();
+          }}
+        />
+      ) : null}
 
       {mine ? (
         <section className='space-y-3 rounded-xl border border-border/70 bg-card p-5'>

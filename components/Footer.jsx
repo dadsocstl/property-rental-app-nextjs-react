@@ -34,6 +34,11 @@ const Footer = () => {
             </Link>
           </li>
           <li>
+            <Link href='/prescreen' className='transition-colors hover:text-primary'>
+              Prescreen &amp; tours
+            </Link>
+          </li>
+          <li>
             <Link href='/terms' className='transition-colors hover:text-primary'>
               Terms of Service
             </Link>
