@@ -1,6 +1,7 @@
 'use client';
 
 import { QueryState, StatusBadge, money, shortDate } from '@/components/admin/primitives';
+import RenterNav from '@/components/renter/RenterNav';
 import RequireSession from '@/components/RequireSession';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/context/SessionContext';
@@ -34,7 +35,7 @@ function ApplicationCard({ app }) {
   const open = app.status === 'new' || app.status === 'screening';
   const shared = app.share_profile === true || app.share_profile === 1;
   return (
-    <li className='flex flex-col gap-3 rounded-xl border border-border/70 bg-card/40 p-4'>
+    <li className='flex min-w-0 max-w-full flex-col gap-3 overflow-hidden rounded-xl border border-border/70 bg-card/40 p-4'>
       <div className='flex flex-wrap items-start justify-between gap-2'>
         <div>
           <p className='font-display text-lg font-bold'>
@@ -98,17 +99,21 @@ export default function MyApplicationsView() {
   const { data: apps, error, isLoading } = useMyApplicationsAll(userId);
   return (
     <RequireSession message='Sign in to see your applications'>
-      <section className='container m-auto flex max-w-3xl flex-col gap-6 px-6 py-10'>
+      <section className='container m-auto flex min-w-0 max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10'>
+        <RenterNav />
         <header className='flex flex-wrap items-end justify-between gap-3'>
           <div>
             <h1 className='text-balance font-display text-3xl font-bold'>My applications</h1>
             <p className='text-muted-foreground'>Drafts, submitted applications and decisions.</p>
           </div>
-          <div className='flex gap-2'>
+          <div className='flex flex-wrap gap-2'>
+            <Button asChild>
+              <Link href='/apply'>Start application</Link>
+            </Button>
             <Button asChild variant='outline'>
               <Link href='/renter/profile'>My renter profile</Link>
             </Button>
-            <Button asChild>
+            <Button asChild variant='secondary'>
               <Link href='/properties'>Find a place</Link>
             </Button>
           </div>

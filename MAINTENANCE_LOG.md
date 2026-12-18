@@ -8,6 +8,21 @@ secret rotation, incident or deploy-affecting change.
 
 ## Change log
 
+### 2026-12-17 (America/Chicago) — Mobile Wireframe Text-Containment & Full Route/Link Audit
+
+- **Mobile wireframe containment (773 baseline violations → 0)**:
+  - Hardened `components/layout/Wireframe.jsx` (`WireframePage`, `WireframeSection`, `WireframeGrid`, `WireframeCard`, `WireframeTableFrame`) and `assets/styles/globals.css` with strict `min-w-0 max-w-full overflow-hidden break-words [overflow-wrap:anywhere]` containment so text, badges, URLs, and emails never leak out of cards or frames on 375px/390px mobile viewports.
+  - Updated `components/ui/button.jsx`, `components/ui/badge.jsx`, `components/ui/card.jsx`, `components/SectionHeading.jsx`, `components/admin/primitives.jsx` (`PageHeader`, `StatusBadge`, `TableShell`), and `components/Hero.jsx` to replace rigid mobile `whitespace-nowrap` and oversized display scales with responsive wrapping and mobile-safe padding.
+  - Rebuilt `app/cost-data-sources/page.jsx` on `WireframePage` + `WireframeCard` with `min-w-0` and `break-all` URL links, eliminating all 773 mobile/tablet/desktop container text-leakage findings.
+  - Tightened `app/properties/page.jsx` and `app/properties/search-results/page.jsx` with `overflow-x-clip` and responsive container padding, and added `as='h1'` landmarks to `/escrow` and `/neighborhoods`.
+- **Full link & route rendering audit (57 routes, 178 internal links)**:
+  - Removed duplicate `<AdminShell>` wrapper in `app/admin/off-market/page.jsx` (already provided by `app/admin/layout.jsx`).
+  - Added `app/renter/applications/page.jsx` rendering `<MyApplicationsView />` directly so `/renter/applications` renders renter applications instead of 404.
+  - Added shared wireframe `components/renter/RenterNav.jsx` across `/renter`, `/applications`, `/renter/applications`, `/apply`, and `/renter/profile` linking My Rent, My Applications, Apply to Rent, Renter Profile, and Lease Scan.
+  - Upgraded `components/views/ApplyView.jsx` (`/apply`) so direct visits without `?property=` show an available-residences picker plus a direct link to `/applications` instead of a one-line dead end.
+  - Updated `components/Navbar.jsx` (added `Applications` to authenticated nav and a full Account & Portals section in `#mobile-menu`) and `components/CommandPalette.jsx` (added `/applications`, `/renter/profile`, `/admin/applications`, and `/admin/rent`).
+- **Verification**: `npm run lint` (0 errors), `npm run build` (0 errors), and headless Chrome DOM containment audit across 20 routes × 4 viewports (375×812, 390×844, 768×1024, 1280×800 = 80 checks) passed with 0 page overflows, 0 viewport leaks, 0 self overflows, 0 frame leaks, and 0 height clips.
+
 ### 2026-12-17 (America/Chicago) — Pass 3: PR #9 live, Neighborhood Guides, Lease Scan showcase, Core Web Vitals splitting & Drive sync
 
 - **PR #9 merged & deployed live**: Merged `prod-awwwards-pass2` into `main` (`c3c32c8`), Vercel deployment `dpl_2ae4WcTUBritejtYDtRt65jVSUc2` READY with enforced `Content-Security-Policy`, 200 on all routes, and 0 runtime errors.

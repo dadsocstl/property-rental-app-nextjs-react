@@ -3,6 +3,7 @@
 import { Field, FilterTabs, QueryState, Select } from '@/components/admin/primitives';
 import RenterProfileCard from '@/components/profile/RenterProfileCard';
 import { MyWrittenReviews, ReviewsAboutMe, WriteReviews } from '@/components/reviews/ReviewPanels';
+import RenterNav from '@/components/renter/RenterNav';
 import RequireSession from '@/components/RequireSession';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -78,7 +79,8 @@ export default function RenterProfileView() {
   const [tab, setTab] = useState('profile');
   return (
     <RequireSession message='Sign in to see your renter profile'>
-      <section className='container m-auto flex max-w-5xl flex-col gap-6 px-6 py-10'>
+      <section className='container m-auto flex min-w-0 max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10'>
+        <RenterNav />
         <header className='flex flex-wrap items-end justify-between gap-3'>
           <div>
             <h1 className='text-balance font-display text-3xl font-bold'>My renter profile</h1>

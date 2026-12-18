@@ -13,6 +13,7 @@ import {
   monthLabel,
   shortDate,
 } from '@/components/admin/primitives';
+import RenterNav from '@/components/renter/RenterNav';
 import WorkTicketDialog from '@/components/renter/WorkTicketDialog';
 import DocumentLibrary from '@/components/documents/DocumentLibrary';
 import WorkTickets from '@/components/renter/WorkTickets';
@@ -22,6 +23,7 @@ import { useRenterAccount } from '@/hooks/use-renter';
 import { DEMO_DATA, DEV_ACCOUNTS } from '@/lib/dev';
 import { COMPANY, downloadReceipt as saveReceiptPdf, sampleReceiptData } from '@/lib/receipt';
 import { CreditCard, Download, FileText } from 'lucide-react';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { toast } from 'react-toastify';
@@ -69,12 +71,20 @@ function Summary({ label, value, tone }) {
 function NoLease({ email }) {
   const { isDevBypass, signIn } = useSession();
   return (
-    <div className='flex flex-col items-start gap-4 rounded-xl border border-dashed border-border p-8'>
+    <div className='flex min-w-0 max-w-full flex-col items-start gap-4 overflow-hidden rounded-xl border border-dashed border-border p-5 sm:p-8'>
       <h2 className='font-display text-2xl font-bold'>No lease is linked to this account</h2>
       <p className='max-w-xl text-pretty leading-relaxed text-muted-foreground'>
         Rent is matched to the email on your tenant record. {email} has none yet — ask management to add this address to
         your lease.
       </p>
+      <div className='flex flex-wrap gap-2'>
+        <Button asChild>
+          <Link href='/applications'>My applications</Link>
+        </Button>
+        <Button asChild variant='outline'>
+          <Link href='/apply'>Apply for a rental</Link>
+        </Button>
+      </div>
       {isDevBypass && (
         <Button variant='outline' onClick={() => signIn(DEV_ACCOUNTS[2])}>
           Switch to the demo renter (Riley)
@@ -95,7 +105,8 @@ export default function RenterDashboard() {
     .sort((a, b) => a.due_date.localeCompare(b.due_date))[0];
 
   return (
-    <section className='container flex flex-col gap-8 py-10'>
+    <section className='container flex min-w-0 max-w-full flex-col gap-6 py-8 sm:gap-8 sm:py-10'>
+      <RenterNav />
       <PageHeader
         title='My rent'
         description={

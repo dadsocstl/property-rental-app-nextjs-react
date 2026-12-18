@@ -62,7 +62,7 @@ const Hero = () => {
         <div className='absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-background via-background/70 to-transparent' />
       </div>
 
-      <div className='container flex min-h-[680px] flex-col justify-center gap-8 py-24 md:min-h-[84vh]'>
+      <div className='container flex min-h-[580px] min-w-0 flex-col justify-center gap-6 py-16 sm:min-h-[680px] sm:gap-8 sm:py-24 md:min-h-[84vh]'>
         <div data-hero-fade className='flex items-center gap-4'>
           <span className='font-serif text-sm italic tracking-[0.22em] text-accent'>01</span>
           <span className='editorial-rule h-px w-12' aria-hidden='true' />
@@ -71,7 +71,7 @@ const Hero = () => {
           </p>
         </div>
 
-        <h1 className='max-w-4xl font-display text-6xl font-bold leading-[0.94] sm:text-7xl lg:text-[5.5rem]'>
+        <h1 className='max-w-4xl break-words font-display text-4xl font-bold leading-[0.98] sm:text-6xl md:text-7xl lg:text-[5.5rem]'>
           {HEADLINE.map((word) => (
             <span key={word} className='mr-[0.22em] inline-block overflow-hidden pb-2 align-bottom'>
               <span data-word className='inline-block'>
