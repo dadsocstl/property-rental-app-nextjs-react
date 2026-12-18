@@ -123,3 +123,22 @@ body {
 .wireframe-page > * {
   min-width: 0;
 }
+
+.wireframe-page,
+.wireframe-page > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.wireframe-card,
+.wireframe-card * {
+  min-width: 0;
+}
+
+.wireframe-card a,
+.wireframe-card dd,
+.wireframe-card p,
+.wireframe-card li {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

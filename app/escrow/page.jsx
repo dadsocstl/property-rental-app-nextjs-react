@@ -44,6 +44,7 @@ export default function EscrowHubPage() {
     <WireframePage>
       <div className='flex flex-col gap-6 rounded-2xl border border-border/70 bg-card/60 p-6 md:p-10'>
         <SectionHeading
+          as='h1'
           index='01'
           eyebrow='Contractor Escrow'
           title='Milestone escrow built into property management'

@@ -29,6 +29,7 @@ const NAV_LINKS = [
   { href: '/sell', label: 'Net sheet' },
   { href: '/properties/add', label: 'Add Property', auth: true },
   { href: '/renter', label: 'My Rent', auth: true },
+  { href: '/applications', label: 'Applications', auth: true },
   { href: '/scorecards', label: 'Scorecards' },
   { href: '/lease-scan', label: 'Lease scan', auth: true },
 ];
@@ -65,7 +66,7 @@ const Navbar = () => {
           ? 'border-border/80 bg-background/95 shadow-lg shadow-black/25 backdrop-blur-xl'
           : 'border-border/40 bg-background/75 backdrop-blur-md'
       )}>
-      <nav className='container flex h-20 items-center justify-between gap-4' aria-label='Main'>
+      <nav className='container flex h-20 min-w-0 items-center justify-between gap-2 sm:gap-4' aria-label='Main'>
         <div className='flex min-w-0 items-center gap-6 lg:gap-8'>
           <Link href='/' className='flex shrink-0 items-center rounded-lg'>
             <BrandLockup priority />
@@ -75,10 +76,15 @@ const Navbar = () => {
               <li key={link.href}>
                 <Link
                   href={link.href}
-                  aria-current={pathname === link.href ? 'page' : undefined}
+                  aria-current={
+                    pathname === link.href || (link.href === '/applications' && (pathname?.startsWith('/applications/') || pathname === '/renter/applications'))
+                      ? 'page'
+                      : undefined
+                  }
                   className={cn(
                     'whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
-                    pathname === link.href && 'bg-secondary text-foreground'
+                    (pathname === link.href || (link.href === '/applications' && (pathname?.startsWith('/applications/') || pathname === '/renter/applications'))) &&
+                      'bg-secondary text-foreground'
                   )}
                 >
                   {link.label}
@@ -256,6 +262,66 @@ const Navbar = () => {
                 </Link>
               </li>
             ))}
+            {session && (
+              <>
+                <li className='mt-3 border-t border-border/60 pt-3 px-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground'>
+                  Account & Portals
+                </li>
+                {(session.user.role === 'admin' || session.user.role === 'landlord') && (
+                  <li>
+                    <Link href='/admin' className={cn('block rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground', pathname?.startsWith('/admin') && 'bg-secondary text-foreground')}>
+                      Management Dashboard
+                    </Link>
+                  </li>
+                )}
+                {['contractor', 'subcontractor', 'inspector'].includes(session.user.role) && (
+                  <li>
+                    <Link href='/contractor' className={cn('block rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground', pathname?.startsWith('/contractor') && 'bg-secondary text-foreground')}>
+                      Contractor Portal
+                    </Link>
+                  </li>
+                )}
+                <li>
+                  <Link href='/apply' className={cn('block rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground', pathname === '/apply' && 'bg-secondary text-foreground')}>
+                    Apply to Rent
+                  </Link>
+                </li>
+                <li>
+                  <Link href='/renter/profile' className={cn('block rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground', pathname === '/renter/profile' && 'bg-secondary text-foreground')}>
+                    Renter Profile & Reviews
+                  </Link>
+                </li>
+                <li>
+                  <Link href='/properties/saved' className={cn('block rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground', pathname === '/properties/saved' && 'bg-secondary text-foreground')}>
+                    Saved Properties
+                  </Link>
+                </li>
+                <li>
+                  <Link href='/messages' className={cn('block rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground', pathname === '/messages' && 'bg-secondary text-foreground')}>
+                    Messages
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    href={
+                      ['contractor', 'subcontractor', 'inspector'].includes(session.user.role)
+                        ? '/contractor/documents'
+                        : session.user.role === 'admin' || session.user.role === 'landlord'
+                          ? '/admin/documents'
+                          : '/renter#documents'
+                    }
+                    className='block rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground'
+                  >
+                    Documents
+                  </Link>
+                </li>
+                <li>
+                  <Link href='/profile' className={cn('block rounded-lg px-4 py-2.5 text-sm font-medium text-muted-foreground', pathname === '/profile' && 'bg-secondary text-foreground')}>
+                    Your Profile
+                  </Link>
+                </li>
+              </>
+            )}
             {status === 'unauthenticated' && (
               <li className='pt-2'>
                 <Button onClick={openSignIn} className='w-full'>

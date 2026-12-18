@@ -31,8 +31,8 @@ export const titleCase = (value) => humanize(value).replace(/^./, (c) => c.toUpp
 export function PageHeader({ title, description, children }) {
   return (
     <header className='flex flex-col gap-4 border-b border-border/60 pb-6 sm:flex-row sm:items-end sm:justify-between'>
-      <div className='flex flex-col gap-1'>
-        <h1 className='text-balance font-display text-3xl font-bold'>{title}</h1>
+      <div className='flex min-w-0 flex-col gap-1'>
+        <h1 className='text-balance break-words font-display text-2xl font-bold sm:text-3xl'>{title}</h1>
         {description && <p className='text-pretty leading-relaxed text-muted-foreground'>{description}</p>}
       </div>
       {children && <div className='flex flex-wrap items-center gap-2'>{children}</div>}
@@ -121,7 +121,7 @@ export function StatusBadge({ status, className, label }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset',
+        'inline-flex max-w-full items-center whitespace-normal sm:whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset',
         tone,
         className
       )}
@@ -183,7 +183,7 @@ export function FilterTabs({ value, onChange, options, label }) {
 
 export function TableShell({ children, label }) {
   return (
-    <div className='overflow-x-auto rounded-xl border border-border/70 bg-card/40'>
+    <div className='w-full min-w-0 max-w-full overflow-x-auto rounded-xl border border-border/70 bg-card/40'>
       <table className='w-full min-w-[720px] text-left text-sm' aria-label={label}>
         {children}
       </table>
